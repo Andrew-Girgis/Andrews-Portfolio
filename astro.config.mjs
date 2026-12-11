@@ -4,6 +4,7 @@ import tailwind from "@astrojs/tailwind";
 import netlify from "@astrojs/netlify";
 
 export default defineConfig({
+  devToolbar: { enabled: false },
   output: "static",
   site: "https://girg.is",
   integrations: [
@@ -12,8 +13,10 @@ export default defineConfig({
       applyBaseStyles: false,
     }),
   ],
-  adapter: netlify(),
+  // Local Astro uses the Sierra Worker directly, without Netlify edge emulation.
+  adapter: process.argv.includes("dev") ? undefined : netlify(),
   vite: {
+    server: { proxy: { "/api/": "http://localhost:8788" } },
     resolve: {
       alias: {
         "@": new URL("./src", import.meta.url).pathname,

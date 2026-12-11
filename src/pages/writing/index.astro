@@ -1,0 +1,23 @@
+---
+import type { MarkdownInstance } from "astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+const articles = Object.values(import.meta.glob<MarkdownInstance<{ title: string; date: string; }>>("./*.md", { eager: true }))
+  .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
+---
+<BaseLayout title="Writing" figure="odysseus" description="Research notes, essays and experiments by Andrew Girgis.">
+  <header><h1>Writing</h1></header>
+  <ul class="index">
+    {articles.map(({ url, frontmatter }) => (
+      <li>
+        <a href={url}>
+          <time datetime={frontmatter.date}>{frontmatter.date.slice(0,4)}</time>
+          <span>{frontmatter.title}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
+<style>
+  a { display: grid; grid-template-columns: 3.2em 1fr; gap: .75em; }
+  time { color: var(--muted); font-style: italic; }
+</style>

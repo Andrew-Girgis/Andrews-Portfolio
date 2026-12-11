@@ -1,81 +1,65 @@
 ---
-import "../styles/global.css";
-import Sierra from "../components/ui/sierrachatbot";
+import "../styles/journal.css";
+import Margins from "../components/Margins.astro";
+import Editions from "../components/Editions.astro";
 
 interface Props {
   title?: string;
   description?: string;
+  figure?: "icarus" | "prometheus" | "athena" | "odysseus" | "sisyphus" | "daedalus" | "hermes" | "calliope";
+  wide?: boolean;
 }
 
 const {
-  title = "Andrew Girgis - Data Scientist & Economist",
-  description = "Data Scientist with expertise in AI, data analytics, and sustainability. Turning complex data into meaningful solutions.",
+  title = "Andrew Girgis",
+  description = "Andrew Girgis, data scientist and builder in Toronto. Projects and writing on technology, economics and human behaviour.",
+  figure = "icarus",
+  wide = false,
 } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const pages = [["Home", "/"], ["Writing", "/writing/"], ["Projects", "/projects/"], ["Connect", "/connect/"]];
+const active = (href: string) => href === "/" ? url.pathname === "/" : (url.pathname + "/").startsWith(href);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en-CA" data-edition="ink" data-mode="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/AG_Logo_Design_dark.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <title>{title}</title>
+    <title>{title === "Andrew Girgis" ? title + " · Data Scientist - Builder" : title + " · Andrew Girgis"}</title>
     <meta name="description" content={description} />
     <meta name="author" content="Andrew Girgis" />
-    <meta
-      name="keywords"
-      content="Andrew Girgis, Data Scientist, AI, Machine Learning, Data Analytics, Sustainability, Economics, Python, R, SQL"
-    />
-
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://girg.is" />
-    <meta
-      property="og:image"
-      content="https://girg.is/og-image.svg"
-    />
-    <meta property="og:image:type" content="image/svg+xml" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content="https://girg.is/og-image.svg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:image"
-      content="https://girg.is/og-image.svg"
-    />
-
-    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-3W5LHYR5GK"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-4644ELZJWP');
-      gtag('config', 'G-3W5LHYR5GK');
-    </script>
-
-    <script is:inline>
-      (function () {
-        const stored = localStorage.getItem("theme");
-        const theme = stored === "light" || stored === "dark" ? stored : "dark";
-        document.documentElement.classList.add(theme);
-      })();
-    </script>
+    <meta name="twitter:image" content="https://girg.is/og-image.svg" />
+    {figure === "sisyphus" && <meta name="robots" content="noindex" />}
+    <Editions bootstrap />
+    {import.meta.env.PROD && (
+      <>
+        <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-3W5LHYR5GK"></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-4644ELZJWP');
+          gtag('config', 'G-3W5LHYR5GK');
+        </script>
+      </>
+    )}
   </head>
-<body class="min-h-screen bg-background text-foreground font-mono transition-colors duration-300">
-    <noscript>
-      <style>
-        .astro-island { display: block !important; }
-        .astro-island[ssr] { opacity: 1 !important; transform: none !important; }
-      </style>
-    </noscript>
-    <slot />
-    <Sierra client:load />
+  <body>
+    <Margins figure={figure} />
+    <Editions />
+    <main class:list={["page", {wide}]}><slot /></main>
+    <nav aria-label="Main">
+      {pages.map(([label, href]) => (
+        <a href={href} aria-current={active(href) ? "page" : undefined}>{label}</a>
+      ))}
+    </nav>
   </body>
 </html>

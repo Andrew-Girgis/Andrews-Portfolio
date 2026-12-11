@@ -1,29 +1,14 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Navigation from "../components/NavigationNew";
-import ComingSoonPage from "../components/ComingSoonPage";
-import Footer from "../components/FooterNew.astro";
 import { enabledOptionalSections } from "../config/featureFlags";
-
 export function getStaticPaths() {
-  return enabledOptionalSections.map((section) => ({
-    params: { section: section.id },
-    props: { section },
+  return enabledOptionalSections.filter(section => section.id === "resources").map(section => ({
+    params: { section: section.id }, props: { section },
   }));
 }
-
 const { section } = Astro.props;
 ---
-
-<BaseLayout title={section.title} description={section.description}>
-  <Navigation client:load />
-  <main class="pt-20">
-    <ComingSoonPage
-      client:load
-      command={section.command}
-      title={section.id}
-      description={section.description}
-    />
-  </main>
-  <Footer />
+<BaseLayout figure="hermes" title={section.label} description={section.description}>
+  <header><h1>{section.label}</h1></header>
+  <p>My reading list is still in progress. You can find my <a href="/writing/">research notes</a> here.</p>
 </BaseLayout>

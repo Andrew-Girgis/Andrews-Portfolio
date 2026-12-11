@@ -1,24 +1,14 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import HeroSectionNew from "../components/HeroSectionNew";
-import Navigation from "../components/NavigationNew";
-import AboutSection from "../components/AboutSectionNew";
-import FeaturedProjects from "../components/FeaturedProjects";
-import WorkspaceSection from "../components/WorkspaceSectionNew";
-import StarField from "../components/StarField";
-import Footer from "../components/FooterNew.astro";
+import JournalChat from "../components/JournalChat";
 ---
 
 <BaseLayout>
-  <Navigation client:load />
-  <main class="relative overflow-hidden bg-background">
-    <StarField client:load />
-    <div class="relative z-10 bg-background/20">
-      <HeroSectionNew client:load />
-      <AboutSection client:visible />
-      <FeaturedProjects client:visible />
-      <WorkspaceSection client:load />
-    </div>
-  </main>
-  <Footer />
+  <header>
+    <h1>Andrew Girgis</h1>
+    <p>Data Scientist - Builder</p>
+  </header>
+  <JournalChat client:load>
+    <p class="bio">I’m a curious person with a background in economics and a passion for building things. I’m interested in understanding how the world works, particularly where technology, economics and human behaviour intersect. I spend much of my time exploring new ideas, experimenting with technology and working on projects that challenge what I know. I believe curiosity is worth pursuing for its own sake, ambition is essential to progress, and being open to changing your mind is one of the most valuable qualities a person can have.</p>
+  </JournalChat>
 </BaseLayout>

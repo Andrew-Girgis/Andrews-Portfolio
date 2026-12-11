@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const links = [
+  ["LinkedIn", "in/andrewagirgis", "https://www.linkedin.com/in/andrewagirgis"],
+  ["X", "@AndrewGirgis", "https://x.com/AndrewGirgis"],
+  ["Email", "andrew_girgis@hotmail.com", "mailto:andrew_girgis@hotmail.com"],
+  ["GitHub", "andrew-girgis", "https://github.com/andrew-girgis"],
+  ["Kaggle", "andrewagirgis", "https://www.kaggle.com/andrewagirgis"],
+  ["StrataScratch", "AndrewGirgis", "https://platform.stratascratch.com/user/AndrewGirgis"],
+];
+---
+<BaseLayout title="Connect" figure="athena" description="Contact Andrew Girgis by email or find him on LinkedIn, X, GitHub and Kaggle.">
+  <header><h1>Connect</h1></header>
+  <ul class="index">
+    {links.map(([name, handle, url]) => (
+      <li><a href={url}><span>{name}</span><i>{handle}</i></a></li>
+    ))}
+  </ul>
+</BaseLayout>
+<style>
+  a { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; }
+  i { color: var(--muted); font-size: min(.92em, 4vw); overflow-wrap: anywhere; }
+</style>

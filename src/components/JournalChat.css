@@ -1,0 +1,178 @@
+.journal-chat {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  scroll-margin-bottom: 7rem;
+}
+
+.journal-chat form {
+  margin: 0;
+}
+
+.journal-chat .journal-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 3rem;
+  padding: 0 1.2rem;
+  border: 1px solid var(--rule);
+  border-radius: 99rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: normal;
+  box-shadow: none;
+  appearance: none;
+  scroll-margin-bottom: 7rem;
+}
+
+.journal-chat .journal-input::placeholder,
+.journal-chat button.journal-input {
+  text-align: center;
+  font-style: italic;
+  color: var(--muted);
+  opacity: 1;
+}
+
+.journal-chat .journal-input:hover,
+.journal-chat .journal-input:focus {
+  border-color: var(--muted);
+}
+
+.journal-chat .journal-input:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.journal-verification {
+  display: flex;
+  justify-content: center;
+}
+
+.journal-sheet {
+  position: relative;
+}
+
+.journal-bio {
+  display: flow-root;
+}
+
+.journal-chat[data-open="false"] .journal-sheet {
+  order: 1;
+}
+
+/* Keep the title in place by using the original paragraph's height for the thread. */
+.journal-chat[data-open="true"] .journal-bio {
+  visibility: hidden;
+  min-height: 15rem;
+}
+
+.journal-thread {
+  position: absolute;
+  inset: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.journal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.journal-heading button,
+.journal-booking button {
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  border: none;
+  padding: .25rem 0;
+  cursor: pointer;
+}
+
+.journal-heading button:hover,
+.journal-log a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.journal-log {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  padding-inline-end: .5rem;
+}
+
+.journal-log p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.journal-log > p + p {
+  margin-top: .85em;
+}
+
+.journal-question {
+  color: var(--muted);
+  font-style: italic;
+  text-align: right;
+  padding-inline-start: 1.5em;
+}
+
+.journal-booking > div,
+.journal-booking > div > div {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin: .75rem 0 0;
+  align-items: center;
+}
+
+.journal-booking button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  white-space: normal;
+  height: auto;
+  min-height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 1.5rem;
+  padding: .3rem .8rem;
+}
+
+.journal-booking svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.journal-booking button:enabled:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.journal-booking button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journal-thread,
+  .journal-chat[data-open="false"] .journal-bio {
+    animation: journal-appear 240ms ease-out;
+  }
+
+  @keyframes journal-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

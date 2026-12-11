@@ -1,14 +1,64 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Navigation from "../components/NavigationNew";
-import ProjectsPage from "../components/ProjectsPage";
-import Footer from "../components/FooterNew.astro";
----
+import { projects } from "../data/projects";
+import { categories, projectMatchesCategory } from "../data/projectCategories";
 
-<BaseLayout title="Projects - Andrew Girgis">
-  <Navigation client:load />
-  <main class="pt-20">
-    <ProjectsPage client:load />
-  </main>
-  <Footer />
+const labels = ["AI", "Data science", "Data engineering", "Data visualisation", "Developer tools",
+  "Finance", "Civic tech", "Productivity", "Consumer tech"];
+const rows = projects.map(project => ({
+  ...project,
+  categories: categories.filter(category => projectMatchesCategory(project, category))
+}));
+---
+<BaseLayout title="Projects" figure="prometheus" wide description="Andrew’s software, data science, and economics projects.">
+  <header>
+    <h1>Projects</h1>
+    <select aria-label="Filter projects by category">
+      <option value="">All projects ({rows.length})</option>
+      {categories.map((category, i) => <option value={category}>
+        {labels[i]} ({rows.filter(r => r.categories.includes(category)).length})
+      </option>)}
+    </select>
+  </header>
+  <ul class="index">
+    {rows.map(project => (
+      <li data-categories={project.categories.join(" ")}>
+        <details id={project.id}>
+          <summary>
+            <span>{project.title}</span>
+            <small>{project.subtitle || project.tags.technology.join(" · ")}</small>
+          </summary>
+          <p>{project.description}</p>
+          {project.subtitle && <small>{project.tags.technology.join(" · ")}</small>}
+          {project.link.startsWith("https://") && (
+            <a href={project.link}>{project.githubRepo ? "View on GitHub" : "Open project"} ↗</a>
+          )}
+        </details>
+      </li>
+    ))}
+  </ul>
 </BaseLayout>
+<script>
+  const filter = document.querySelector("select")!;
+  function filterProjects() {
+    document.querySelectorAll<HTMLElement>("[data-categories]").forEach(row => {
+      row.hidden = !!filter.value && !row.dataset.categories!.split(" ").includes(filter.value);
+    });
+  }
+  filter.addEventListener("change", filterProjects);
+  window.addEventListener("pageshow", filterProjects);
+  filterProjects();
+</script>
+<style>
+  header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; justify-content: space-between; }
+  select { background-color: var(--paper); color: var(--muted); border: none; font-style: italic; font-size: .92em; cursor: pointer; padding: .25em; }
+  summary { list-style: none; cursor: pointer; position: relative; padding-right: 1.75rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; position: absolute; top: .1rem; right: .25em; font-size: 1.3em; color: var(--muted); }
+  details[open] summary::after { content: "−"; }
+  span { font-size: 1.14em; }
+  small { display: block; color: var(--muted); font-size: .9em; line-height: 1.55; }
+  p { margin: 1rem 0; }
+  a { display: inline-block; margin-top: .7em; font-style: italic; }
+  @media(max-width: 640px) { header { display:block; } select { margin-top: .5rem; padding-left: 0; } }
+</style>

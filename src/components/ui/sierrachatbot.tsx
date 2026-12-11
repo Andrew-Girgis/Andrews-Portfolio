@@ -25,8 +25,6 @@ type HeroTypingWindow = Window & {
 };
 
 const SIERRA_WAVE_STORAGE_KEY = "hasSeenSierraWave";
-const API_BASE_URL = import.meta.env.DEV ? "http://localhost:8788/api" : "/api";
-const CHAT_API_URL = `${API_BASE_URL}/chat`;
 const SIERRA_WAVE_VIDEO_SRC = "/sierra-wave.webm";
 
 interface Message {
@@ -92,7 +90,30 @@ function extractPageContext() {
   };
 }
 
-const SierraChatbot = () => {
+// An inline view shares the same verified session, stream, and booking state as the launcher.
+export interface InlineChatProps {
+  children?: React.ReactNode;
+  messages: Message[];
+  isTyping: boolean;
+  inputValue: string;
+  setInputValue: (text: string) => void;
+  inputPlaceholder: string;
+  handleSubmit: React.FormEventHandler<HTMLFormElement>;
+  setTurnstileContainer: React.RefCallback<HTMLDivElement>;
+  bookingStage: BookingDraft["stage"];
+  bookingControls: React.ReactNode;
+  cancelBookingFlow: () => Promise<void>;
+  renderMessageText: (text: string) => React.ReactNode;
+}
+
+interface SierraProps {
+  inlineView?: React.ComponentType<InlineChatProps>;
+  children?: React.ReactNode;
+}
+
+const SierraChatbot = ({ inlineView: InlineView, children }: SierraProps) => {
+  const API_BASE_URL = import.meta.env.DEV && !InlineView ? "http://localhost:8788/api" : "/api";
+  const CHAT_API_URL = `${API_BASE_URL}/chat`;
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -122,6 +143,7 @@ const SierraChatbot = () => {
   }, [messages, isTyping]);
 
   useEffect(() => {
+    if (InlineView) return;
     const supportsLauncherVideo = (() => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         return false;
@@ -153,7 +175,7 @@ const SierraChatbot = () => {
     if (!hasSeenWave || isReload) {
       setShowLauncherVideo(true);
     }
-  }, []);
+  }, [InlineView]);
 
   useEffect(() => {
     if (!showLauncherVideo) return;
@@ -170,6 +192,7 @@ const SierraChatbot = () => {
 
   // Show welcome popup after the hero typing finishes, with a fallback for non-hero pages.
   useEffect(() => {
+    if (InlineView) return;
     const hasSeenWelcome = sessionStorage.getItem("hasSeenWelcome");
     const heroWindow = window as HeroTypingWindow;
 
@@ -205,7 +228,7 @@ const SierraChatbot = () => {
         handleHeroTypingComplete,
       );
     };
-  }, []);
+  }, [InlineView]);
 
   // Auto-dismiss welcome popup after 10 seconds
   useEffect(() => {
@@ -848,6 +871,26 @@ const SierraChatbot = () => {
         : booking.stage === "purpose"
           ? "What should Andrew know?"
           : "Type an answer or choose below...";
+
+  if (InlineView) {
+    return (
+      <InlineView
+        messages={messages}
+        isTyping={isTyping}
+        inputValue={inputValue}
+        setInputValue={setInputValue}
+        inputPlaceholder={inputPlaceholder}
+        handleSubmit={handleSubmit}
+        setTurnstileContainer={setTurnstileContainer}
+        bookingStage={booking.stage}
+        bookingControls={renderBookingControls()}
+        cancelBookingFlow={cancelBookingFlow}
+        renderMessageText={renderMessageText}
+      >
+        {children}
+      </InlineView>
+    );
+  }
 
   return (
     <>

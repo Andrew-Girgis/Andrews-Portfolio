@@ -16,6 +16,7 @@ export interface Project {
   status: "available" | "coming-soon";
   link: string;
   githubRepo?: string;
+  lastCommitDate?: string;
   tags: ProjectTag;
   featured?: boolean;
 }

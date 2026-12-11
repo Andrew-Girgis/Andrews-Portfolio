@@ -1,7 +1,7 @@
 const isEnabled = (value: string | undefined) => value === "true";
 
 export const featureFlags = {
-  writing: isEnabled(import.meta.env.PUBLIC_FEATURE_WRITING),
+  writing: true,
   resources: isEnabled(import.meta.env.PUBLIC_FEATURE_RESOURCES),
 } as const;
 

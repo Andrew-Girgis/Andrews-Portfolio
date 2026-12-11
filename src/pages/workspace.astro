@@ -1,14 +1,21 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Navigation from "../components/NavigationNew";
-import WorkspaceSection from "../components/WorkspaceSectionNew";
-import Footer from "../components/FooterNew.astro";
+import { DeskSetup } from "../components/DeskSetup";
+import { HOTSPOT_CONFIG } from "../data/deskHotspots";
 ---
-
-<BaseLayout title="Workspace - Andrew Girgis">
-  <Navigation client:load />
-  <main class="pt-20">
-    <WorkspaceSection client:load />
-  </main>
-  <Footer />
+<BaseLayout title="Workspace" figure="daedalus" wide>
+  <header><h1>Workspace</h1><p>Tools on my desk</p></header>
+  <DeskSetup client:load className="desk" />
+  <ul class="index">
+    {Object.values(HOTSPOT_CONFIG).map(item => (
+      <li><details><summary>{item.name}</summary><p>{item.description}</p>
+        {item.link && <a href={item.link}>View equipment ↗</a>}
+      </details></li>
+    ))}
+  </ul>
 </BaseLayout>
+<style is:global>
+  .desk svg { display: block; width: 100%; height: auto; margin-bottom: 2em; }
+  [data-mode=light] .desk { filter: invert(1); }
+  body > [role=tooltip] { position: fixed; background: var(--paper); color: var(--ink); font-size: .88em; border: 1px solid var(--rule); padding: .7rem; width: min(20rem, 90vw); pointer-events: none; z-index: 5; }
+</style>

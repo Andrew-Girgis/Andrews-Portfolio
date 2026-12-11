@@ -1,66 +1,35 @@
-# Andrew Girgis - Portfolio
+# Andrew Girgis · Portfolio v4
 
-My personal portfolio website showcasing my work as a Data Scientist and Economist.
+Run `npm ci` followed by `npm run dev` to open the Astro site at [localhost:8080](http://localhost:8080/). Use `npm run build` to check the Netlify production build. Production uses the existing routes in `netlify.toml`.
 
-🌐 **Live Site:** [girg.is](https://girg.is)
+## Compare the designs
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)
-![React](https://img.shields.io/badge/React-18.3-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)
+The arrows at top left cycle through seven designs. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Star atlas](http://localhost:8080/?edition=atlas) selects a design on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
 
-## ✨ Highlights
+## Update the site
 
-- **Interactive Workspace Section**: SVG-based desk setup with clickable hotspots showcasing my equipment
-- **AI Chatbot (Sierra)**: RAG-powered assistant with context-aware responses about my background and projects
-- **Dynamic Projects Showcase**: Modal views with detailed project information and filtering by tags
-- **Overlapping Photo Gallery**: Creative visual presentation with smooth transitions
-- **Cinematic Hero Section**: Full-screen video background with responsive design
-- **Dark/Light Theme**: System-wide theme toggle with persistent preferences
-- **Clickable Avatar System**: Interactive navigation avatar that cycles through multiple designs
+- Home uses the inline Sierra interface in `src/components/JournalChat.tsx`. Press Enter to start a conversation. The local dev proxy expects the configured Sierra Worker at localhost on port 8788. Start it from `api/` with `npm run dev` after configuring development bindings, secrets and the local database. Keep secrets out of the site. The design preview can run independently.
+- Projects reads `src/data/projects.ts` and uses the categories in `src/data/projectCategories.ts`. Select a title to read the full entry and follow its link where available.
+- Connect uses the profile list in `src/pages/connect.astro`.
+- Writing builds automatically. Create a Markdown file in `src/pages/writing/` and use the following frontmatter. Quote the ISO date. Code fences can specify a language for syntax highlighting. The graduate earnings note includes an R example.
 
-## 🛠️ Built With
-
-**Frontend:** React • TypeScript • Vite • Tailwind CSS  
-**UI Components:** shadcn/ui • Radix UI • Lucide Icons  
-**AI Integration:** n8n • RAG (Retrieval-Augmented Generation)  
-**Hosting:** Netlify
-
-## 📁 Key Project Structure
-
-## 📁 Key Project Structure
-
-```
-src/
-├── components/          # React components
-│   ├── ui/             # Reusable UI components (chatbot, buttons, etc.)
-│   ├── HeroSection.tsx # Video hero section
-│   ├── AboutSection.tsx
-│   ├── ProjectsSection.tsx
-│   ├── DeskSetup.tsx   # Interactive workspace hotspots
-│   └── Footer.tsx
-├── data/               # Project data and configurations
-│   ├── projects.ts     # Project showcase data
-│   └── deskHotspots.ts # Workspace equipment details
-├── assets/             # Images, videos, SVGs
-└── pages/              # Route pages
+```yaml
+---
+layout: ../../layouts/Article.astro
+title: "Article title"
+description: "A short description for search engines."
+date: "2026-12-11"
+figure: calliope
+---
 ```
 
-## 🌐 Deployment
+The workspace remains at `/workspace/`. Set `PUBLIC_FEATURE_RESOURCES=true` to build the optional resources route.
 
-Deployed on **Netlify** with automatic builds from the `main` branch.
+## Illustrations
 
-### Feature flags
+See the [illustrator system prompt and export guide](docs/art-agent/README.md). The main routes each have seven drawings. Additional pages use the ink collection with the active design’s paper and type. The margin images are decorative. Include an explanation and accessible text for any diagram that conveys information.
 
-Writing and Resources are build-time features and default to disabled. Configure these variables in Netlify, then trigger a new deploy:
-
-```dotenv
-PUBLIC_FEATURE_WRITING=false
-PUBLIC_FEATURE_RESOURCES=false
-```
-
-Set either value to exactly `true` to include that page in the static build and navigation. Any other value keeps it disabled.
-
-## 📫 Connect With Me
+## Online profiles
 
 - 🌐 Website: [girg.is](https://girg.is)
 - 💼 LinkedIn: [andrewagirgis](https://www.linkedin.com/in/andrewagirgis)
@@ -68,7 +37,3 @@ Set either value to exactly `true` to include that page in the static build and 
 - 🐦 X: [@AndrewGirgis](https://x.com/AndrewGirgis)
 - 📊 Kaggle: [andrewagirgis](https://www.kaggle.com/andrewagirgis)
 - 💻 StrataScratch: [AndrewGirgis](https://platform.stratascratch.com/user/AndrewGirgis)
-
----
-
-**Version 2.0.0** • Made with ❤️ and lots of ☕
