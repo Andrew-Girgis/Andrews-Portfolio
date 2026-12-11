@@ -4,7 +4,9 @@ const { figure } = Astro.props;
 const diagram = ({
   icarus: "sphere", odysseus: "moon", athena: "orbit", prometheus: "sun",
 } as Record<string,string>)[figure] || "orbit";
-const variant = ["icarus", "odysseus", "athena", "prometheus"].includes(figure);
+const mainPage = ["icarus", "odysseus", "athena", "prometheus"].includes(figure);
+const drawings = editions.slice(1).filter(([id]) => mainPage || id === "fineliner" || id === "marker");
+const doodle = diagram === "moon" || diagram === "sun" ? "moon" : "saturn";
 // Reproducible sky across static builds. Keep the centre of the sheet clear.
 const stars = Array.from({ length: 86 }, (_, i) => {
   const x = ((i * 61.8034) % 100);
@@ -22,12 +24,14 @@ const stars = Array.from({ length: 86 }, (_, i) => {
       <circle cx={x + "%"} cy={y + "%"} r={size/2} />
     )}
   </svg>
-  <div class:list={["plate", {variant}]} data-figure={figure}></div>
-  <img class="diagram" alt="" src={`/sketches/sky/${diagram}.webp`} />
+  <div class="plate" data-figure={figure}></div>
+  <div class="diagram" style={`--sky:url('/sketches/sky/${diagram}.webp')`}></div>
   {figure === "icarus" && <img class="solar" alt="" src="/sketches/sky/sun.webp" />}
 </div>
-{variant && (
-  <style is:inline set:html={editions.slice(1).map(([id]) =>
-    `[data-edition="${id}"] .variant { --subject: url("/sketches/${id}/${figure}.webp"); }`
-  ).join("\n")} />
-)}
+<style is:inline set:html={drawings.map(([id]) => {
+  const folder = `/sketches/${id}`;
+  const sky = id === "fineliner" || id === "marker"
+    ? `[data-edition="${id}"] .diagram { --doodle: url("${folder}/${doodle}.webp"); }`
+    : "";
+  return `[data-edition="${id}"] .plate { --subject: url("${folder}/${figure}.webp"); } ${sky}`;
+}).join("\n")} />

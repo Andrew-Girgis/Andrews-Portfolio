@@ -48,9 +48,9 @@ A virtuoso hand drawing in black iron gall pen over faint graphite construction 
 
 The four main plates in `public/sketches/ink/` are 1024 × 1536 WebPs. The export used greyscale, a white point of 97% and WebP quality 87. Check all four edges of the decoded image for pure white. Look at a 320-pixel-wide preview to make sure the face and gesture still read. Check the inverted drawing on dark paper for a visible rectangle.
 
-## Extending the seven designs
+## Extending the nine designs
 
-The site reflects the source drawing horizontally in the right margin. Draw the figure reaching or looking to the right in the source image. Avoid writing directly on the plate. The hand at the top right of Icarus reaches towards a separate solar drawing supplied by the layout.
+For the first seven designs the site reflects the source drawing horizontally in the right margin. Draw the figure reaching or looking to the right in the source image. Avoid writing directly on the plate. The hand at the top right of Icarus reaches towards a separate solar drawing supplied by the layout.
 
 Keep the gesture recognisable between editions. Maintain each medium’s own line weight. Use the existing plate in the matching directory as a reference.
 
@@ -63,5 +63,9 @@ Keep the gesture recognisable between editions. Maintain each medium’s own lin
 | woodcut | Closely spaced engraved marks with sharply tapered ends |
 | contour | A few continuous, expressive strokes and open areas |
 | charcoal | Broad shadows, soft edges and traces of the first gesture |
+| fineliner | Airy curls, loose overlapping feather contours, asterisks and breeze loops |
+| marker | Heavy rounded strokes, open scalloped wings and a simple silhouette |
 
-The four primary subjects have a portrait in each directory under `public/sketches/`. Save other subjects in `ink/` and add them to the figure types in the layouts. Add a subject to the list of variants in `src/components/Margins.astro` once all seven plates exist. The astronomical studies in `sky/` are decorative and do not represent measured orbits.
+For [Fineliner](../../public/sketches/fineliner/icarus.webp) and [Marker](../../public/sketches/marker/icarus.webp), use the linked drawing as the style reference. Draw unshaded black outlines on white. Keep the interiors blank. Use a square canvas with the gesture facing left. The layout displays these drawings in their original orientation. Draw the sun directly into the Icarus sketch. Use the same pen for the moon and Saturn.
+
+The four primary subjects have a drawing in each directory under `public/sketches/`. New subjects need ink, fineliner and marker drawings. Add them to the figure types in the layouts and to the main page list in `src/components/Margins.astro` once all nine plates exist. The astronomical studies are decorative and do not represent measured orbits.

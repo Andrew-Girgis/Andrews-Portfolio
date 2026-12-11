@@ -33,7 +33,7 @@ const ids = editions.map(([id]) => id);
       <button class="next" aria-label="Next design">
         <svg viewBox="0 0 20 20"><path d="m7.2 3.6 6.1 6.5-6.1 6.2"/></svg>
       </button>
-      <div popover id="proofs" role="group" aria-label="Seven designs">
+      <div popover id="proofs" role="group" aria-label={`${editions.length} designs`}>
         {editions.map(([id, label], i) => (
           <button data-proof={id} data-label={label}>
             <i>{i + 1}</i>{label}

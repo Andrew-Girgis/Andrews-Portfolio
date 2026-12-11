@@ -4,7 +4,7 @@ Run `npm ci` followed by `npm run dev` to open the Astro site at [localhost:8080
 
 ## Compare the designs
 
-The arrows at top left cycle through seven designs. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Star atlas](http://localhost:8080/?edition=atlas) selects a design on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
+The arrows at top left cycle through nine designs. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Star atlas](http://localhost:8080/?edition=atlas) selects a design on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
 
 ## Update the site
 
@@ -27,7 +27,7 @@ The workspace remains at `/workspace/`. Set `PUBLIC_FEATURE_RESOURCES=true` to b
 
 ## Illustrations
 
-See the [illustrator system prompt and export guide](docs/art-agent/README.md). The main routes each have seven drawings. Additional pages use the ink collection with the active design’s paper and type. The margin images are decorative. Include an explanation and accessible text for any diagram that conveys information.
+See the [illustrator system prompt and export guide](docs/art-agent/README.md). The main routes each have nine drawings. [Fineliner](http://localhost:8080/?edition=fineliner) and [Marker](http://localhost:8080/?edition=marker) have their own drawings on every page. The first seven designs share ink drawings on secondary pages. The margin images are decorative. Include an explanation and accessible text for any diagram that conveys information.
 
 ## Online profiles
 

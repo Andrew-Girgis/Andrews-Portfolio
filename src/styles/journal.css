@@ -50,6 +50,14 @@
   --paper: #e1ded9; --ink: #202026; --light: #e1dfdb; --night: #1c1c1f;
   --font: "Crimson Pro"; --size: 18px; --density: .72; --grain: .18;
 }
+[data-edition=fineliner] {
+  --paper: #fbefdb; --ink: #30281f; --light: #faebd6; --night: #24211f;
+  --density: .96; --grain: .105;
+}
+[data-edition=marker] {
+  --paper: #fcf1df; --ink: #292420; --light: #fff1dc; --night: #252321;
+  --font: "Lora"; --size: 16.5px; --density: .91; --grain: .09;
+}
 :root[data-mode=dark] {
   color-scheme: dark;
   --paper: var(--night);
@@ -124,6 +132,8 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   transform: translateY(-50%) scaleX(-1);
 }
 .diagram {
+  background: var(--doodle, var(--sky)) center / contain no-repeat;
+  aspect-ratio: 1;
   width: min(23vw, 33vh, 350px, var(--art-width));
   left: 2.6vw; bottom: 8%; opacity: .55;
   transform: rotate(-12deg);
@@ -134,7 +144,25 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   right: calc(1vw + var(--art-width) * .82);
   opacity: .65;
 }
-[data-edition=atlas] .solar { display: none; }
+/* The two square notebook sketches already include a sun and face left. */
+:is([data-edition=atlas], [data-edition=fineliner], [data-edition=marker]) .solar { display: none; }
+:is([data-edition=fineliner], [data-edition=marker]) .plate {
+  aspect-ratio: 1;
+  transform: none;
+}
+@media (min-width: 861px) {
+  :is([data-edition=fineliner], [data-edition=marker]) .plate {
+    top: 39%;
+    transform: translateY(-50%);
+  }
+  :is([data-edition=fineliner], [data-edition=marker]) .diagram {
+    width: min(17vw, 24vh, 260px, var(--art-width));
+    bottom: 12%;
+    left: 5vw;
+    opacity: .75;
+    transform: none;
+  }
+}
 [data-edition=contour] :is(.solar,.diagram) { opacity: .35; }
 [data-edition=chalk] .plate { filter: saturate(.63); }
 [data-mode=dark] :is(.plate, .diagram, .solar) {
@@ -172,6 +200,8 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   margin: 0; position: fixed; inset: calc(var(--gutter) + 2.9rem) auto auto var(--gutter);
   padding: .4rem .5rem;
   width: 12.2rem;
+  max-height: calc(100dvh - var(--gutter) - 4rem);
+  overflow-y: auto;
   background: var(--paper); color: var(--muted);
   border: 1px solid var(--faint); border-radius: .4rem;
   box-shadow: 0 6px 24px #18100810;

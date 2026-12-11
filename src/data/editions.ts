@@ -6,4 +6,6 @@ export const editions = [
   ["woodcut", "Woodcut"],
   ["contour", "Contour"],
   ["charcoal", "Charcoal"],
+  ["fineliner", "Fineliner"],
+  ["marker", "Marker"],
 ] as const;
