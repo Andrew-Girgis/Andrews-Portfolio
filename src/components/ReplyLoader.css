@@ -1,0 +1,144 @@
+.reply-loader {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  color: var(--ink);
+  line-height: 1;
+}
+.reply-loader svg { display: block; width: 5.4em; height: 2.25em; overflow: visible; }
+.reply-loader > span, .reply-loader svg > g { display: none; }
+[data-edition=ink] .reply-loader .quill,
+[data-edition=chalk] .reply-loader .tally,
+[data-edition=atlas] .reply-loader .constellation,
+[data-edition=wash] .reply-loader .ripple,
+[data-edition=woodcut] .reply-loader .sunrise,
+[data-edition=contour] .reply-loader .loop,
+[data-edition=charcoal] .reply-loader .phases,
+[data-edition=fineliner] .reply-loader .flight,
+[data-edition=marker] .reply-loader .blots { display: inline; }
+
+/* Trim unused space so short drawings stay centred in the message bubble. */
+[data-edition=chalk] .reply-loader { --trim: -2.35em; }
+:is([data-edition=wash],[data-edition=woodcut],[data-edition=contour],[data-edition=charcoal]) .reply-loader { --trim: -1em; }
+[data-edition=marker] .reply-loader { --trim: -1.55em; }
+.reply-loader .nib { transform: translate(63px,28px); }
+.reply-loader .loop path:first-child { opacity: .22; }
+.reply-loader .phases { filter: drop-shadow(0 0 1px var(--rule)); }
+.reply-loader .blots path, .reply-loader .constellation g path,
+.reply-loader .phases path, .reply-loader .ripple path, .reply-loader .plane {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reply-loader > span { display: inline; font-size: .9em; font-style: italic; }
+  .reply-loader svg { width: 4em; margin-right: .35em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reply-loader svg { margin-right: var(--trim, 0); }
+  /* Only the demo knows when the first word will arrive. */
+  .reply-loader[data-timed=true] { animation: lift-sketch .16s ease-in forwards; }
+  @keyframes lift-sketch { to { opacity: 0; transform: translateY(-2px); } }
+
+  [data-edition=ink] .quill .script { stroke-dasharray: 1; animation: ink-script 2.1s linear infinite; }
+  [data-edition=ink] .quill .nib { animation: write-script 2.1s linear infinite; }
+  @keyframes ink-script {
+    0% { stroke-dashoffset: 1; opacity: 0; }
+    8% { opacity: 1; }
+    78%, 87% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes write-script {
+    0% { transform: translate(4px,31px); }
+    10% { transform: translate(10px,26px); }
+    16% { transform: translate(11px,30px); }
+    24% { transform: translate(20px,26px); }
+    31% { transform: translate(21px,30px); }
+    39% { transform: translate(30px,26px); }
+    46% { transform: translate(32px,30px); }
+    54% { transform: translate(40px,26px); }
+    61% { transform: translate(42px,30px); }
+    68% { transform: translate(50px,27px); }
+    78% { transform: translate(63px,28px); }
+    87% { transform: translate(65px,24px); }
+    95% { transform: translate(9px,24px); }
+    100% { transform: translate(4px,31px); }
+  }
+
+  [data-edition=chalk] .tally path { stroke-dasharray: 1; animation: chalk-count 1.8s ease-in-out infinite both; }
+  [data-edition=chalk] .tally path:nth-child(2) { animation-delay: .2s; }
+  [data-edition=chalk] .tally path:nth-child(3) { animation-delay: .4s; }
+  [data-edition=chalk] .tally path:nth-child(4) { animation-delay: .6s; }
+  [data-edition=chalk] .tally path:nth-child(5) { animation-delay: .8s; }
+  @keyframes chalk-count {
+    0% { stroke-dashoffset: 1; opacity: .25; }
+    14%, 72% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: .12; }
+  }
+
+  [data-edition=atlas] .constellation > path:first-child { stroke-dasharray: 1; animation: map-stars 1.8s ease-in-out infinite; }
+  [data-edition=atlas] .constellation g path { animation: star-pulse 1.8s ease-in-out infinite both; }
+  @keyframes map-stars {
+    0% { stroke-dashoffset: 1; }
+    64%, 80% { stroke-dashoffset: 0; opacity: .8; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes star-pulse {
+    0%, 100% { opacity: .5; transform: scale(.6); }
+    15% { opacity: 1; transform: scale(1.15); }
+    35%, 75% { opacity: .9; transform: scale(.82); }
+  }
+
+  [data-edition=wash] .ripple .droplet { animation: ink-drop 1.65s ease-in infinite; }
+  [data-edition=wash] .ripple path:not(.droplet) { animation: ink-ring 1.65s ease-out infinite both; animation-delay: .55s; }
+  [data-edition=wash] .ripple path:nth-of-type(3) { animation-delay: .69s; }
+  [data-edition=wash] .ripple path:nth-of-type(4) { animation-delay: .83s; }
+  @keyframes ink-drop {
+    0%, 100% { opacity: .65; transform: scale(.42); }
+    18% { opacity: 1; transform: translateY(1px) scale(.8); }
+    34% { opacity: 1; transform: translateY(14px) scale(.8,1); }
+    39%, 87% { opacity: 0; transform: translateY(17px) scale(1.3,.1); }
+    88% { opacity: 0; transform: scale(.15); }
+  }
+  @keyframes ink-ring {
+    0% { transform: scale(.15); opacity: 0; }
+    12% { opacity: 1; }
+    66%, 100% { transform: scale(1.07); opacity: 0; }
+  }
+
+  [data-edition=woodcut] .sunrise .rising-disc { animation: print-sun 2.25s ease-in-out infinite; }
+  @keyframes print-sun {
+    0%, 100% { transform: translateY(14px); clip-path: inset(-2px -2px 14px); }
+    43%, 58% { transform: translateY(0); clip-path: inset(-2px -2px 0); }
+  }
+
+  [data-edition=contour] .loop path:last-child { stroke-width: 2; stroke-dasharray: .32 .68; animation: trace-loop 1.55s linear infinite; }
+  @keyframes trace-loop { to { stroke-dashoffset: -1; } }
+
+  [data-edition=charcoal] .phases path { animation: moon-glow 2.1s ease-in-out infinite; }
+  [data-edition=charcoal] .phases path:nth-child(2) { animation-delay: -.7s; }
+  [data-edition=charcoal] .phases path:first-child { animation-delay: -1.4s; }
+  @keyframes moon-glow {
+    0%, 100% { opacity: .3; transform: scale(.82); filter: blur(.8px); }
+    38% { opacity: 1; transform: scale(1.1); filter: blur(0); }
+    73% { opacity: .5; }
+  }
+
+  [data-edition=fineliner] .flight .plane { animation: paper-glide 1.9s ease-in-out infinite; }
+  [data-edition=fineliner] .flight .trail { animation: flight-trail 1.9s linear infinite; }
+  [data-edition=fineliner] .flight .spark { animation: flight-spark 1.9s ease-in-out infinite; }
+  @keyframes paper-glide {
+    0%, 100% { transform: translate(-4px,3px) rotate(7deg); }
+    48% { transform: translate(4px,-2px) rotate(-8deg); }
+  }
+  @keyframes flight-trail { to { stroke-dashoffset: -35; } }
+  @keyframes flight-spark { 0%, 100% { opacity: .15; } 45% { opacity: 1; } }
+
+  [data-edition=marker] .blots path { animation: marker-hop 1.25s ease-in-out infinite; }
+  @keyframes marker-hop {
+    0%, 52%, 100% { transform: none; }
+    9%, 41% { transform: translateY(2px) scale(1.16,.77); }
+    25% { transform: translateY(-11px) rotate(25deg) scale(.94,1.06); }
+  }
+}

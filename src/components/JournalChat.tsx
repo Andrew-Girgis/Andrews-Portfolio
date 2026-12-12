@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import SierraChatbot, { type InlineChatProps } from "./ui/sierrachatbot";
 import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
+import ReplyLoader from "./ReplyLoader";
 import "./JournalChat.css";
 
 const prompt = "Ask AI anything about Andrew.";
@@ -55,7 +56,7 @@ function JournalConversation({
                 return (
                   <p key={message.id} className={message.isUser ? "journal-question" : undefined}>
                     {message.isUser ? message.content : renderMessageText(message.content)}
-                    {message.isStreaming && !message.content && "Thinking…"}
+                    {message.isStreaming && !message.content && <ReplyLoader />}
                   </p>
                 );
               })}

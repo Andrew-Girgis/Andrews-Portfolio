@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
+import ReplyLoader from "./ReplyLoader";
 import "./JournalChat.css";
 import "./ChatDemo.css";
 
@@ -23,7 +24,7 @@ function sampleReply() {
   ).join(" ").split(" ");
 }
 
-type Turn = { question: string; words: string[] };
+type Turn = { question: string; words: string[]; delay: number };
 
 export default function ChatDemo({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -48,7 +49,7 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
       if (count < latest.words.length) timer = window.setTimeout(tick, 70 + Math.random() * 55);
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    timer = window.setTimeout(reduced ? () => setVisible(latest.words.length) : tick, reduced ? 150 : 650);
+    timer = window.setTimeout(reduced ? () => setVisible(latest.words.length) : tick, latest.delay);
     return () => window.clearTimeout(timer);
   }, [latest]);
 
@@ -89,7 +90,8 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
     const question = input.current?.value.trim();
     if (!question) return;
     // A new turn finishes the previous simulated response immediately.
-    setTurns([...turns, { question, words: sampleReply() }]);
+    const delay = 2600 + Math.round(Math.random() * 1300);
+    setTurns([...turns, { question, words: sampleReply(), delay }]);
     setDraft("");
     setVisible(0);
     showChat();
@@ -118,7 +120,7 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
                 <p className="demo-question" aria-label="You">{turn.question}</p>
                 <div className="demo-answer" aria-label="Sierra">
                   {streaming && !visible ? (
-                    <span className="demo-dots" role="status" aria-label="Composing a reply"><i/><i/><i/></span>
+                    <ReplyLoader delay={turn.delay} />
                   ) : (
                     <p>{turn.words.slice(0, streaming ? visible : undefined).join(" ")}
                       {streaming && <span className="demo-caret" aria-hidden="true" />}

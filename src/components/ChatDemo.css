@@ -105,17 +105,11 @@
 }
 .demo-compose button:disabled { opacity: 0; transform: translateX(-.4rem); pointer-events: none; }
 .demo-compose svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.demo-dots { display: inline-flex; gap: .32em; padding: .5em .15em; vertical-align: middle; }
-.demo-dots i { width: .27em; height: .27em; border-radius: 50%; background: currentColor; }
 .demo-caret { display: inline-block; width: .11em; height: .9em; background: currentColor; margin-left: .15em; vertical-align: -.08em; opacity: .6; }
 @media (prefers-reduced-motion: no-preference) {
   .demo-turn { animation: reply .45s var(--ease) both; }
   .demo-answer p { animation: reply .35s var(--ease) both; }
-  .demo-dots i { animation: thinking .85s ease-in-out infinite alternate; }
-  .demo-dots i:nth-child(2) { animation-delay: .14s; }
-  .demo-dots i:nth-child(3) { animation-delay: .28s; }
   @keyframes reply { from { opacity: 0; transform: var(--entry,translateY(.45rem)); } }
-  @keyframes thinking { from { opacity: .3; } to { transform: translateY(-.23em); } }
 }
 
 /* Manuscript — the page turns in from the spine, opening on a drop cap. */
@@ -215,6 +209,11 @@
   background: repeating-linear-gradient(transparent 0 calc(1.88em - 1px), var(--faint) calc(1.88em - 1px) 1.88em);
 }
 [data-edition=fineliner] .demo-answer::before { content: "✳"; position: absolute; left: .15em; top: 0; transform: rotate(-14deg); }
+
+[data-edition=fineliner] .demo-answer:has(.reply-loader) {
+  background: none;
+}
+[data-edition=fineliner] .demo-answer:has(.reply-loader)::before { content: none; }
 
 /* Marker — springy, irregular speech outlines. */
 [data-edition=marker] .demo {
