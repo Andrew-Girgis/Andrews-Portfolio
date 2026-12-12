@@ -230,36 +230,184 @@
   justify-content: center;
   min-height: 44px;
   height: 100%;
-  gap: .42rem;
   color: var(--ink);
   text-decoration: none;
-  font: clamp(2.4rem, 12.5vw, 3.5rem)/.72 "Journal Hand", cursive;
-  letter-spacing: -.06em;
-  word-spacing: -.04em;
-  padding-bottom: .12em;
-  white-space: nowrap;
-  transform: rotate(-1.1deg);
   pointer-events: auto;
 }
 .copy-feedback a:not([href]) .gemini-only { display: none; }
-.copy-feedback svg {
+.copy-inscription {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: .27em;
+  white-space: nowrap;
+  font: italic 1.05rem/1.15 var(--font), Georgia, serif;
+}
+.copy-inscription svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
 }
-.ink-check { width: .47em; flex: none; margin-right: .07em; }
-.ink-check path:first-child { stroke-width: 1.1; opacity: .75; }
-.ink-check path:last-child { stroke-width: 2.2; }
-.ink-dash { display: inline-block; font: .33em/1 Georgia, serif; letter-spacing: normal; transform: translateY(-.3em) rotate(-4deg); }
-.ink-word { position: relative; display: inline-block; }
-.ink-word svg { position: absolute; width: 110%; left: -4%; top: calc(50% + .252em); }
+.ink-check { width: 1.3em; flex: none; margin-right: .1em; overflow: visible; }
+.check-tick { stroke-width: 2.5; }
+.check-pen, .check-ring, .check-stars, .copy-loop, .ink-word svg { display: none; }
+.ink-word { position: relative; }
+.ink-word svg { position: absolute; width: 110%; left: -4%; top: 95%; }
+
+/* Manuscript — a tapered pen stroke between the existing hairlines. */
+[data-edition=ink] .copy-inscription { --arrival: translateY(.28em); letter-spacing: .015em; }
+[data-edition=ink] .check-tick { display: none; }
+[data-edition=ink] .check-pen {
+  display: block;
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Red chalk — a second, offset rub of red chalk. */
+[data-edition=chalk] .copy-inscription {
+  --arrival: translateX(-.65em) rotate(-4deg);
+  font-size: 1.23rem;
+  transform: rotate(-2deg);
+}
+[data-edition=chalk] :is(.ink-check, .ink-word svg) {
+  color: color-mix(in srgb, var(--ink) 38%, #cc552d);
+  filter: drop-shadow(1.5px 1.5px 0 currentColor);
+}
+[data-edition=chalk] .ink-word svg { display: block; }
+
+/* Star atlas — join the stars of a tiny constellation. */
+[data-edition=atlas] .copy-inscription { --arrival: scale(.94); letter-spacing: .025em; }
+[data-edition=atlas] .check-stars { display: block; fill: currentColor; stroke-width: 1; }
+[data-edition=atlas] .check-tick { stroke-width: 1.2; }
+[data-edition=atlas] .copy-inscription::after {
+  content: "✦";
+  font: .85em/1 Georgia, serif;
+  text-shadow: .5em -.55em 0 var(--rule);
+  margin-left: .25em;
+}
+
+/* Ink wash — overlapping pools behind the words. */
+[data-edition=wash] .copy-inscription { --arrival: scaleX(.83); font-size: .98rem; }
+[data-edition=wash] .copy-inscription::before,
+[data-edition=wash] .copy-inscription::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.45em -.9em;
+  border-radius: 44% 56% 37% 63% / 56% 42% 61% 39%;
+  background: currentColor;
+  opacity: .09;
+}
+[data-edition=wash] .copy-inscription::after { transform: rotate(-2deg) scale(.95,1.08); opacity: .06; }
+[data-edition=wash] .check-ring { display: block; stroke-width: 3; opacity: .42; }
+
+/* Woodcut — a printer's stamp. */
+[data-edition=woodcut] .copy-inscription {
+  --arrival: scale(1.17) rotate(2deg);
+  border-block: 3px double var(--rule);
+  font-style: normal;
+  font-variant: small-caps;
+  letter-spacing: .04em;
+  padding: .24em .38em;
+}
+[data-edition=woodcut] .check-tick { stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; }
+
+/* Contour — one unbroken pencil loop. */
+[data-edition=contour] .copy-inscription { font-size: 1.25rem; }
+[data-edition=contour] .ink-check { width: .89em; }
+[data-edition=contour] .check-tick { stroke-width: 1.6; }
+[data-edition=contour] .copy-loop {
+  display: block;
+  position: absolute;
+  width: 118%;
+  height: 185%;
+  left: -9%;
+  top: -42.5%;
+  stroke: var(--muted);
+  stroke-width: 1;
+  transform: rotate(-1deg);
+}
+
+/* Charcoal — cut the letters out of a soft graphite streak. */
+[data-edition=charcoal] .copy-inscription { --arrival: translateX(.4em); color: var(--paper); font-size: 1.15rem; }
+[data-edition=charcoal] .copy-inscription::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.31em -.92em;
+  background: var(--ink);
+  clip-path: polygon(0 15%,7% 4%,42% 6%,95% 0,99% 11%,98% 16%,100% 23%,98% 77%,99% 88%,90% 96%,25% 93%,4% 100%,1% 88%,2% 80%,0 74%,1% 40%);
+  filter: blur(.65px);
+}
+
+/* Fineliner — Andrew's handwriting with a circled tick and fine underline. */
+:is([data-edition=fineliner], [data-edition=marker]) .copy-inscription {
+  --arrival: translateY(3px) rotate(-2deg);
+  gap: .42rem;
+  font: clamp(2.4rem, 12.5vw, 3.5rem)/.72 "Journal Hand", cursive;
+  letter-spacing: -.06em;
+  word-spacing: -.04em;
+  padding-bottom: .12em;
+  transform: rotate(-1.1deg);
+}
+:is([data-edition=fineliner], [data-edition=marker]) .ink-check { width: .47em; margin-right: .07em; }
+:is([data-edition=fineliner], [data-edition=marker]) .ink-dash {
+  display: inline-block;
+  font: .33em/1 Georgia, serif;
+  letter-spacing: normal;
+  transform: translateY(-.3em) rotate(-4deg);
+}
+[data-edition=fineliner] .check-ring { display: block; stroke-width: 1.1; opacity: .75; }
+[data-edition=fineliner] .check-tick { stroke-width: 2.2; }
+[data-edition=fineliner] .ink-word svg { display: block; top: calc(50% + .252em); }
+
+/* Marker — heavy pen and a speech bubble like the chat balloons. */
+[data-edition=marker] .copy-inscription {
+  --arrival: scale(.82) rotate(3deg);
+  --ease: cubic-bezier(.25,1.65,.45,1);
+  font-size: clamp(2.1rem, 11.4vw, 2.85rem);
+  -webkit-text-stroke: .018em;
+  transform: translateY(-1px) rotate(.65deg);
+}
+[data-edition=marker] .check-tick { stroke-width: 5; }
+[data-edition=marker] .copy-inscription::before {
+  content: "";
+  position: absolute;
+  inset: 0 -.32em .02em;
+  border: 2.5px solid;
+  border-radius: 1em .72em .91em .75em / .55em .62em .52em .58em;
+}
+[data-edition=marker] .copy-inscription::after {
+  content: "";
+  position: absolute;
+  bottom: -.06em;
+  left: .42em;
+  width: .2em;
+  height: .18em;
+  background: var(--paper);
+  border: solid currentColor;
+  border-width: 0 0 2.5px 2.5px;
+  transform: skewX(-30deg) rotate(-25deg);
+}
+@media (max-width: 410px) {
+  .copy-feedback a[href] .copy-inscription { font-size: 4.1vw; }
+  :is([data-edition=contour],[data-edition=chalk],[data-edition=charcoal]) .copy-feedback a[href] .copy-inscription { font-size: 4.7vw; }
+  [data-edition=fineliner] .copy-feedback a[href] .copy-inscription { font-size: 12.5vw; }
+  [data-edition=marker] .copy-feedback a[href] .copy-inscription { font-size: 11.4vw; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .copy-feedback a:not([hidden]) { animation: jot .2s ease-out both; }
-  .copy-feedback path { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
-  .copy-feedback .ink-check path:last-child { animation-delay: .14s; }
-  .copy-feedback .ink-word path { animation-delay: .34s; }
-  @keyframes jot { from { opacity: 0; transform: translateY(3px) rotate(-2deg); } }
+  .copy-inscription { animation: jot .24s var(--ease, ease-out) both; }
+  .copy-inscription path[pathLength] { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
+  .copy-inscription .check-tick { animation-delay: .1s; }
+  .copy-inscription .ink-word path { animation-delay: .3s; }
+  .copy-inscription .copy-loop path { animation-duration: .5s; }
+  [data-edition=atlas] .check-stars { animation: twinkle .55s ease-out; transform-origin: center; }
+  [data-edition=wash] .copy-inscription::before, [data-edition=charcoal] .copy-inscription::before { animation: spread .35s ease-out; }
+  @keyframes jot { from { opacity: 0; transform: var(--arrival, translateY(2px)); } }
   @keyframes check-off { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes twinkle { 50% { transform: scale(1.18); } }
+  @keyframes spread { from { transform: scaleX(.78); filter: blur(4px); } }
 }
