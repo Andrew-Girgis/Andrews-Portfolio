@@ -1,4 +1,6 @@
 ---
+import { FiGithub } from "react-icons/fi";
+import { SiGithub } from "react-icons/si";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { projects } from "../data/projects";
 import { categories, projectMatchesCategory } from "../data/projectCategories";
@@ -31,7 +33,17 @@ const rows = projects.map(project => ({
           <p>{project.description}</p>
           {project.subtitle && <small>{project.tags.technology.join(" · ")}</small>}
           {project.link.startsWith("https://") && (
-            <a href={project.link}>{project.githubRepo ? "View on GitHub" : "Open project"} ↗</a>
+            <a href={project.link}>
+              {project.link.startsWith("https://github.com/") ? (
+                <>
+                  <span class="github-mark" aria-hidden="true">
+                    <SiGithub className="solid" />
+                    <FiGithub className="outline" />
+                  </span>
+                  View on GitHub
+                </>
+              ) : "Open project"}
+            </a>
           )}
         </details>
       </li>
@@ -56,9 +68,14 @@ const rows = projects.map(project => ({
   summary::-webkit-details-marker { display: none; }
   summary::after { content: "+"; position: absolute; top: .1rem; right: .25em; font-size: 1.3em; color: var(--muted); }
   details[open] summary::after { content: "−"; }
-  span { font-size: 1.14em; }
+  summary > span { font-size: 1.14em; }
   small { display: block; color: var(--muted); font-size: .9em; line-height: 1.55; }
   p { margin: 1rem 0; }
   a { display: inline-block; margin-top: .7em; font-style: italic; }
+  .github-mark { display: inline-block; vertical-align: -.1em; margin-inline-end: .2em; }
+  .github-mark :global(svg) { display: block; }
+  .github-mark :global(.outline) { display: none; }
+  :global(:is([data-edition=atlas], [data-edition=contour], [data-edition=fineliner])) .github-mark :global(.solid) { display: none; }
+  :global(:is([data-edition=atlas], [data-edition=contour], [data-edition=fineliner])) .github-mark :global(.outline) { display: block; }
   @media(max-width: 640px) { header { display:block; } select { margin-top: .5rem; padding-left: 0; } }
 </style>
