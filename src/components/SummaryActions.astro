@@ -1,35 +1,37 @@
 ---
 import { SiOpenai, SiClaude, SiGooglegemini, SiPerplexity } from "react-icons/si";
-import { projects } from "../data/projects";
 import "./SummaryActions.css";
 
-interface Props { bio: string }
+const prompt = `I'd like to learn about Andrew Girgis (https://girg.is/) and what it might be like to work with him. Explore his website, including the projects and writing linked from it, and answer these questions.
 
+1. How does Andrew describe his background and what interests him?
+2. Which two projects best illustrate his work? What problem does each solve, who is it for, and how does it work?
+3. What technical choices did Andrew make in those projects, and what trade-offs did he discuss?
+4. What results has he documented? Distinguish measured outcomes from intended benefits.
+5. What themes come up in his writing, and how do they connect to what he builds?
+6. Where might his experience be useful to a team, and what would you ask him before working together?
+
+Link to the pages that support your answers. If the site doesn't cover something, say so. If you can't access the site, ask me to share the relevant pages.`;
+const query = encodeURIComponent(prompt).replace(/'/g, "%27");
 const providers = [
-  { name: "ChatGPT", href: "https://chatgpt.com/", Icon: SiOpenai },
-  { name: "Claude", href: "https://claude.ai/new", Icon: SiClaude },
-  { name: "Gemini", href: "https://gemini.google.com/app", Icon: SiGooglegemini },
-  { name: "Perplexity", href: "https://www.perplexity.ai/", Icon: SiPerplexity },
+  { name: "ChatGPT", url: "https://chat.openai.com/", Icon: SiOpenai },
+  { name: "Claude", url: "https://claude.ai/new", Icon: SiClaude },
+  { name: "Gemini", url: "https://gemini.google.com/app", Icon: SiGooglegemini },
+  { name: "Perplexity", url: "https://www.perplexity.ai/search", Icon: SiPerplexity },
 ];
-const examples = projects.filter(p => p.featured).slice(0, 3)
-  .map(p => p.subtitle ? `${p.title} — ${p.subtitle}` : p.title).join("\n");
-const prompt = `Summarize Andrew Girgis’s background, interests and work in three short bullets. Include two projects and explain what they do. Use only the public profile below and his portfolio at https://girg.is/ and https://girg.is/projects/. Avoid guessing.
-
-Andrew Girgis — Data Scientist and Builder
-${Astro.props.bio}
-
-Selected projects
-${examples}`;
 ---
 <div class="summary-actions" role="group" aria-label="Summarize Andrew’s portfolio">
   <span class="summary-label">Summarize with</span>
   <div class="summary-icons">
-    {providers.map(({ name, href, Icon }) => (
-      <button type="button" data-name={name} data-href={href} aria-haspopup="dialog"
-        aria-label={`Summarize with ${name}`} title={`Summarize with ${name}`}>
-        <Icon aria-hidden="true" size="20" />
-      </button>
-    ))}
+    {providers.map(({ name, url, Icon }) => {
+      const label = name === "Gemini" ? "Copy prompt and open Gemini to paste it" : `Summarize with ${name}`;
+      return (
+        <a data-name={name} href={`${url}?q=${query}`} target="_blank" rel="noopener noreferrer"
+          aria-label={label} title={label}>
+          <Icon aria-hidden="true" size="20" />
+        </a>
+      );
+    })}
     <button type="button" class="summary-copy" aria-label="Copy summary prompt" title="Copy summary prompt">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path d="M8 7.5 18.8 7Q21 7 21 9L20.8 19Q21 21 19 21L10 21.4Q8 21.4 8 19Z M15.9 4.8Q16 2.5 14 2.6L5 3Q3 3 3 5L3.2 14Q3 16 5.4 16" />
@@ -42,13 +44,8 @@ ${examples}`;
 <dialog class="summary-note" aria-labelledby="summary-title">
   <form method="dialog"><button aria-label="Close" type="submit">×</button></form>
   <h2 id="summary-title">Summary prompt</h2>
-  <p class="note-intro">Paste this prompt into a new chat. You can edit it there before sending.</p>
+  <p>Select and copy the prompt below to use it in your preferred AI assistant.</p>
   <textarea aria-label="Portfolio summary prompt" readonly>{prompt}</textarea>
-  <div class="summary-options">
-    <button class="note-copy" type="button">Copy prompt</button>
-    <a target="_blank" rel="noopener noreferrer"></a>
-  </div>
-  <span class="note-status" role="status"></span>
 </dialog>
 
 <script>
@@ -56,82 +53,44 @@ ${examples}`;
   const copyStatus = row.querySelector<HTMLElement>(".summary-status")!;
   const dialog = document.querySelector<HTMLDialogElement>(".summary-note")!;
   const prompt = dialog.querySelector("textarea")!;
-  const link = dialog.querySelector("a")!;
-  const feedback = dialog.querySelector<HTMLElement>(".note-status")!;
-  const title = dialog.querySelector("h2")!;
-  const action = dialog.querySelector<HTMLButtonElement>(".note-copy")!;
-  const intro = dialog.querySelector<HTMLElement>(".note-intro")!;
   let timeout: number;
 
-  function showPrompt(provider?: HTMLButtonElement) {
-    title.textContent = provider ? `Summarize with ${provider.dataset.name}` : "Summary prompt";
-    intro.textContent = provider
-      ? "Paste this prompt into the new chat. You can edit it there before sending."
-      : "Copy the prompt below and paste it into your preferred AI assistant.";
-    action.textContent = provider ? `Copy & open ${provider.dataset.name} ↗` : "Copy prompt";
-    link.hidden = true;
-    link.removeAttribute("href");
-    prompt.scrollTop = 0;
-    if (provider) {
-      link.href = provider.dataset.href!;
-      link.textContent = `Open ${provider.dataset.name} ↗`;
-    }
-    feedback.textContent = "";
-    dialog.showModal();
-  }
-
-  async function copyPrompt(openProvider = false) {
-    const destination = openProvider ? link.getAttribute("href") : null;
+  async function copyPrompt() {
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(prompt.value);
       } else {
-        // A phone on the local HTTP preview may not have the Clipboard API.
-        const field = dialog.open ? prompt : prompt.cloneNode(true) as HTMLTextAreaElement;
+        // Local HTTP previews on phones may lack the Clipboard API.
+        const field = prompt.cloneNode(true) as HTMLTextAreaElement;
         const previous = document.activeElement;
-        if (!dialog.open) {
-          field.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
-          document.body.append(field);
-        }
+        field.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+        document.body.append(field);
         try {
           field.focus({ preventScroll: true });
           field.select();
           field.setSelectionRange(0, field.value.length);
           if (!document.execCommand("copy")) throw new Error();
         } finally {
-          if (field !== prompt) field.remove();
+          field.remove();
           if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
         }
       }
     } catch {
-      if (!dialog.open) showPrompt();
+      dialog.showModal();
       prompt.focus();
       prompt.select();
-      feedback.textContent = "Select and copy the prompt above.";
-      action.textContent = "Copy prompt";
-      link.hidden = !link.hasAttribute("href");
       return;
     }
-    if (dialog.open) {
-      feedback.textContent = destination ? "Prompt copied. Paste it in your new chat." : "Prompt copied.";
-      // Leave the direct link available if the browser blocks a new tab.
-      if (destination && destination === link.getAttribute("href")) {
-        action.textContent = "Copy again";
-        link.hidden = false;
-        link.click();
-      }
-    } else {
-      copyStatus.textContent = "Prompt copied";
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => { copyStatus.textContent = ""; }, 2000);
-    }
+    copyStatus.textContent = "Prompt copied";
+    window.clearTimeout(timeout);
+    timeout = window.setTimeout(() => { copyStatus.textContent = ""; }, 2000);
   }
 
-  row.querySelectorAll<HTMLButtonElement>("[data-href]").forEach(button => {
-    button.addEventListener("click", () => showPrompt(button));
+  row.querySelector(".summary-copy")!.addEventListener("click", copyPrompt);
+  // Gemini can ignore the query. Keep the native link and provide a paste fallback.
+  row.querySelector<HTMLAnchorElement>('[data-name="Gemini"]')!.addEventListener("click", event => {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) void copyPrompt();
   });
-  row.querySelector(".summary-copy")!.addEventListener("click", () => copyPrompt());
-  action.addEventListener("click", () => copyPrompt(link.hidden));
   dialog.addEventListener("click", event => {
     if (event.target !== dialog) return;
     const box = dialog.getBoundingClientRect();

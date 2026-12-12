@@ -29,7 +29,7 @@
   font-style: italic;
 }
 .summary-icons { grid-area: icons; display: flex; align-items: center; }
-.summary-icons button {
+.summary-icons > :is(a, button) {
   position: relative;
   width: 44px;
   height: 44px;
@@ -39,8 +39,8 @@
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
 }
-.summary-icons button:focus-visible { outline-offset: -3px; }
-.summary-icons button:is(:hover,:focus-visible) { color: var(--ink); }
+.summary-icons > :is(a, button):focus-visible { outline-offset: -3px; }
+.summary-icons > :is(a, button):is(:hover,:focus-visible) { color: var(--ink); }
 .summary-icons svg { width: 1.19rem; height: 1.19rem; display: block; }
 .summary-copy { margin-left: .3rem; }
 .summary-copy::before {
@@ -81,32 +81,32 @@
   background: color-mix(in srgb, var(--ink) 42%, #cc552d);
   clip-path: polygon(0 45%,92% 0,100% 23%,28% 53%,90% 79%,20% 100%,33% 72%,2% 71%);
 }
-[data-edition=chalk] .summary-icons button:nth-child(odd) svg { transform: rotate(-5deg); }
+[data-edition=chalk] .summary-icons > :is(a, button):nth-child(odd) svg { transform: rotate(-5deg); }
 
 /* Star atlas • pinpoints on an orbital arc */
 [data-edition=atlas] .summary-label { font-size: .82rem; }
-[data-edition=atlas] .summary-icons button:not(:first-child,:last-child)::before {
+[data-edition=atlas] .summary-icons > :is(a, button):not(:first-child,:last-child)::before {
   content: "✦";
   position: absolute;
   left: -3px;
   font-size: .47rem;
   color: var(--rule);
 }
-[data-edition=atlas] .summary-icons button:nth-child(2),
-[data-edition=atlas] .summary-icons button:nth-child(3) { top: -3px; }
+[data-edition=atlas] .summary-icons > :is(a, button):nth-child(2),
+[data-edition=atlas] .summary-icons > :is(a, button):nth-child(3) { top: -3px; }
 
 /* Ink wash • irregular pools of diluted ink */
-:is([data-edition=wash],[data-edition=contour],[data-edition=marker]) .summary-icons button::after {
+:is([data-edition=wash],[data-edition=contour],[data-edition=marker]) .summary-icons > :is(a, button)::after {
   content: "";
   position: absolute;
   inset: 5px;
   z-index: -1;
 }
-[data-edition=wash] .summary-icons button::after {
+[data-edition=wash] .summary-icons > :is(a, button)::after {
   background: color-mix(in srgb, currentColor 10%, transparent);
   border-radius: 44% 58% 37% 63% / 56% 42% 61% 39%;
 }
-[data-edition=wash] .summary-icons button:nth-child(even)::after { transform: rotate(95deg); }
+[data-edition=wash] .summary-icons > :is(a, button):nth-child(even)::after { transform: rotate(95deg); }
 
 /* Woodcut • double rules and small capitals */
 [data-edition=woodcut] .summary-label {
@@ -117,16 +117,16 @@
   font-variant: small-caps;
   letter-spacing: .04em;
 }
-[data-edition=woodcut] .summary-icons button { color: var(--ink); }
+[data-edition=woodcut] .summary-icons > :is(a, button) { color: var(--ink); }
 
 /* Contour • uneven pencil loops */
 [data-edition=contour] .summary-label { font-size: 1rem; }
-[data-edition=contour] .summary-icons button::after {
+[data-edition=contour] .summary-icons > :is(a, button)::after {
   border: 1px solid var(--rule);
   border-radius: 52% 48% 45% 55% / 57% 53% 47% 43%;
   transform: rotate(16deg);
 }
-[data-edition=contour] .summary-icons button:nth-child(even)::after { transform: rotate(-83deg); }
+[data-edition=contour] .summary-icons > :is(a, button):nth-child(even)::after { transform: rotate(-83deg); }
 [data-edition=contour] .summary-icons svg { width: 1.06rem; height: 1.06rem; }
 
 /* Charcoal • pale marks on a soft strip of graphite */
@@ -140,8 +140,8 @@
   border-radius: 1.25em .75em 1em .85em / .7em 1.25em .9em 1.1em;
   filter: blur(.55px);
 }
-[data-edition=charcoal] .summary-icons button:is(:hover,:focus-visible) { color: var(--paper); }
-[data-edition=charcoal] .summary-icons button:focus-visible { outline: 1px dashed var(--paper); outline-offset: -7px; }
+[data-edition=charcoal] .summary-icons > :is(a, button):is(:hover,:focus-visible) { color: var(--paper); }
+[data-edition=charcoal] .summary-icons > :is(a, button):focus-visible { outline: 1px dashed var(--paper); outline-offset: -7px; }
 [data-edition=charcoal] .summary-copy::before { border-color: var(--paper); opacity: .5; }
 
 /* Fineliner • a hand-drawn arrow leads into the row */
@@ -160,12 +160,12 @@
 
 /* Marker • the same thick pen used for the speech bubbles */
 [data-edition=marker] .summary-label { font-size: .84rem; }
-[data-edition=marker] .summary-icons button::after {
+[data-edition=marker] .summary-icons > :is(a, button)::after {
   border: 1.7px solid var(--ink);
   border-radius: 43% 48% 39% 16% / 46% 39% 41% 20%;
   transform: rotate(-4deg);
 }
-[data-edition=marker] .summary-icons button:nth-child(even)::after { transform: scaleX(-1) rotate(-4deg); }
+[data-edition=marker] .summary-icons > :is(a, button):nth-child(even)::after { transform: scaleX(-1) rotate(-4deg); }
 [data-edition=marker] .summary-icons svg { width: 1.05rem; height: 1.05rem; color: var(--ink); }
 
 .summary-note {
@@ -183,7 +183,7 @@
 .summary-note form { position: absolute; right: .45rem; top: .35rem; }
 .summary-note form button { width: 44px; height: 44px; font-size: 1.5rem; }
 .summary-note h2 { font-size: 1.22em; font-weight: 400; margin-right: 1em; }
-.summary-note p, .note-status { color: var(--muted); font-size: .91em; margin-top: .65rem; }
+.summary-note p { color: var(--muted); font-size: .91em; margin-top: .65rem; }
 .summary-note textarea {
   display: block;
   width: 100%;
@@ -197,11 +197,6 @@
   font-size: 1rem;
   resize: vertical;
 }
-.summary-options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
-.summary-options > * { padding-block: .6rem; font-size: .91em; }
-.note-copy { border-radius: 2rem; padding-inline: 1.15rem; color: var(--paper); background: var(--ink); }
-.note-status:not(:empty) { display: block; font-style: italic; }
-
 @media (max-width: 470px) {
   [data-edition=ink] .summary-actions::before, [data-edition=ink] .summary-actions::after { display: none; }
 }
@@ -219,6 +214,6 @@
   .summary-note[open] { animation: open-note .24s ease-out; }
   @keyframes open-note { from { opacity: 0; transform: translateY(.5rem); } }
   .summary-icons svg { transition: transform .2s ease; }
-  .summary-icons button:is(:hover,:focus-visible) svg { transform: translateY(-2px) scale(1.1); }
-  .summary-icons button:active svg { transform: scale(.93); }
+  .summary-icons > :is(a, button):is(:hover,:focus-visible) svg { transform: translateY(-2px) scale(1.1); }
+  .summary-icons > :is(a, button):active svg { transform: scale(.93); }
 }
