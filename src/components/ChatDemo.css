@@ -67,17 +67,8 @@
 .demo-heading button:hover span { transform: translateX(-.2em); }
 .demo-resume:hover, .demo-heading button:hover { text-decoration: underline; text-underline-offset: .25em; }
 .demo :is(button, .demo-log):focus-visible { outline-offset: -2px; }
-.demo-log {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  overflow-wrap: anywhere;
-  padding: .2em .55em .55em .16em;
-}
-.demo-transcript { display: flow-root; }
+.demo-log { overflow-wrap: anywhere; }
+.demo-log .conversation-text { padding-block: .2em .55em; padding-left: .16em; }
 .demo-turn + .demo-turn { margin-top: 1.45em; }
 .demo-question {
   width: fit-content;

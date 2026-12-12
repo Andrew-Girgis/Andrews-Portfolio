@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
 import "./JournalChat.css";
 import "./ChatDemo.css";
@@ -30,8 +31,6 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [visible, setVisible] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const log = useRef<HTMLDivElement>(null);
-  const transcript = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const follow = useRef(true);
   const latest = turns[turns.length - 1];
@@ -52,20 +51,6 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
     timer = window.setTimeout(reduced ? () => setVisible(latest.words.length) : tick, reduced ? 150 : 650);
     return () => window.clearTimeout(timer);
   }, [latest]);
-
-  useEffect(() => {
-    if (!open) return;
-    const el = log.current!;
-    // Font changes, rotation and wrapping can all move the last line.
-    const align = () => {
-      if (follow.current) el.scrollTop = el.scrollHeight;
-    };
-    align();
-    const observer = new ResizeObserver(align);
-    observer.observe(el);
-    observer.observe(transcript.current!);
-    return () => observer.disconnect();
-  }, [open, latest]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,31 +110,25 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
           </button>
           <span>Sierra · Demo</span>
         </div>
-        <div className="demo-log" ref={log} tabIndex={open ? 0 : -1} role="log"
-          aria-label="Conversation" aria-busy={busy}
-          onScroll={({currentTarget: el}) => {
-            follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 32;
-          }}>
-          <div className="demo-transcript" ref={transcript}>
-            {turns.map((turn, i) => {
-              const streaming = turn === latest && busy;
-              return (
-                <div className="demo-turn" key={i}>
-                  <p className="demo-question" aria-label="You">{turn.question}</p>
-                  <div className="demo-answer" aria-label="Sierra">
-                    {streaming && !visible ? (
-                      <span className="demo-dots" role="status" aria-label="Composing a reply"><i/><i/><i/></span>
-                    ) : (
-                      <p>{turn.words.slice(0, streaming ? visible : undefined).join(" ")}
-                        {streaming && <span className="demo-caret" aria-hidden="true" />}
-                      </p>
-                    )}
-                  </div>
+        <ConversationLog className="demo-log" active={open} busy={busy} follow={follow}>
+          {turns.map((turn, i) => {
+            const streaming = turn === latest && busy;
+            return (
+              <div className="demo-turn" key={i}>
+                <p className="demo-question" aria-label="You">{turn.question}</p>
+                <div className="demo-answer" aria-label="Sierra">
+                  {streaming && !visible ? (
+                    <span className="demo-dots" role="status" aria-label="Composing a reply"><i/><i/><i/></span>
+                  ) : (
+                    <p>{turn.words.slice(0, streaming ? visible : undefined).join(" ")}
+                      {streaming && <span className="demo-caret" aria-hidden="true" />}
+                    </p>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+            );
+          })}
+        </ConversationLog>
       </section>
       <form className="demo-compose" onSubmit={submit}>
         <JournalInput inputRef={input} value={draft} placeholder={placeholder} onChange={setDraft} />

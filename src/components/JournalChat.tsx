@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import SierraChatbot, { type InlineChatProps } from "./ui/sierrachatbot";
+import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
 import "./JournalChat.css";
 
@@ -15,18 +16,11 @@ function JournalConversation({
 }: InlineChatProps) {
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const booking = bookingStage !== "idle" && bookingStage !== "confirmed";
   const busy = isTyping || bookingStage === "loading_slots" || bookingStage === "submitting";
   const resume = !open && (booking || busy);
   const placeholder = open && booking ? inputPlaceholder : open ? "Ask a follow-up question." : prompt;
-
-  // Keep the notebook still as tokens arrive. Let readers scroll up through earlier answers.
-  useEffect(() => {
-    const el = log.current;
-    if (el && follow.current) el.scrollTop = el.scrollHeight;
-  }, [messages, open, bookingStage, busy]);
 
   useEffect(() => {
     if (open) input.current?.scrollIntoView({ block: "nearest" });
@@ -47,17 +41,7 @@ function JournalConversation({
               <span>Sierra · AI assistant</span>
               <button type="button" onClick={showBio}>Back to bio</button>
             </div>
-            <div
-              className="journal-log"
-              ref={log}
-              role="log"
-              tabIndex={0}
-              aria-label="Conversation"
-              aria-busy={busy}
-              onScroll={({ currentTarget: el }) => {
-                follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 36;
-              }}
-            >
+            <ConversationLog className="journal-log" busy={busy} follow={follow}>
               {messages.map(message => {
                 const confirmation = message.bookingConfirmation;
                 if (confirmation) {
@@ -91,7 +75,7 @@ function JournalConversation({
                 </div>
               )}
               {busy && !messages.at(-1)?.isStreaming && <p>Checking…</p>}
-            </div>
+            </ConversationLog>
           </section>
         )}
       </div>

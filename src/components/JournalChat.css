@@ -104,20 +104,12 @@
   text-underline-offset: .2em;
 }
 
-.journal-log {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  padding-inline-end: .5rem;
-}
-
 .journal-log p {
   margin: 0;
   white-space: pre-wrap;
 }
 
-.journal-log > p + p {
+.journal-log .conversation-text > p + p {
   margin-top: .85em;
 }
 
