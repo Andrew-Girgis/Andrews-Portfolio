@@ -217,3 +217,56 @@
   .summary-icons > :is(a, button):is(:hover,:focus-visible) svg { transform: translateY(-2px) scale(1.1); }
   .summary-icons > :is(a, button):active svg { transform: scale(.93); }
 }
+
+/* Use the original portfolio handwriting for the note in the summary margin. */
+@font-face {
+  font-family: "Journal Hand";
+  src: url("/fonts/handwriting.woff2") format("woff2");
+  font-display: swap;
+}
+.summary-actions:has(.gemini-feedback a:not([hidden])) > :is(.summary-label, .summary-icons) {
+  visibility: hidden;
+}
+.gemini-feedback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gemini-feedback a:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: 100%;
+  gap: .42rem;
+  color: var(--ink);
+  text-decoration: none;
+  font: clamp(2.4rem, 12.5vw, 3.5rem)/.72 "Journal Hand", cursive;
+  letter-spacing: -.06em;
+  word-spacing: -.04em;
+  padding-bottom: .12em;
+  white-space: nowrap;
+  transform: rotate(-1.1deg);
+  pointer-events: auto;
+}
+.gemini-feedback svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+.ink-check { width: .47em; flex: none; margin-right: .07em; }
+.ink-check path:first-child { stroke-width: 1.1; opacity: .75; }
+.ink-check path:last-child { stroke-width: 2.2; }
+.ink-dash { font: .33em/1 Georgia, serif; letter-spacing: normal; transform: translateY(.3em) rotate(-4deg); }
+.ink-word { position: relative; display: inline-block; }
+.ink-word svg { position: absolute; width: 110%; left: -4%; top: calc(50% + .252em); }
+@media (prefers-reduced-motion: no-preference) {
+  .gemini-feedback a:not([hidden]) { animation: jot .2s ease-out both; }
+  .gemini-feedback path { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
+  .gemini-feedback .ink-check path:last-child { animation-delay: .14s; }
+  .gemini-feedback .ink-word path { animation-delay: .34s; }
+  @keyframes jot { from { opacity: 0; transform: translateY(3px) rotate(-2deg); } }
+  @keyframes check-off { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}

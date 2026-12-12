@@ -13,10 +13,11 @@ const prompt = `I'd like to learn about Andrew Girgis (https://girg.is/) and wha
 
 Link to the pages that support your answers. If the site doesn't cover something, say so. If you can't access the site, ask me to share the relevant pages.`;
 const query = encodeURIComponent(prompt).replace(/'/g, "%27");
+const geminiUrl = "https://gemini.google.com/app";
 const providers = [
   { name: "ChatGPT", url: "https://chat.openai.com/", Icon: SiOpenai },
   { name: "Claude", url: "https://claude.ai/new", Icon: SiClaude },
-  { name: "Gemini", url: "https://gemini.google.com/app", Icon: SiGooglegemini },
+  { name: "Gemini", url: geminiUrl, Icon: SiGooglegemini },
   { name: "Perplexity", url: "https://www.perplexity.ai/search", Icon: SiPerplexity },
 ];
 ---
@@ -26,7 +27,7 @@ const providers = [
     {providers.map(({ name, url, Icon }) => {
       const label = name === "Gemini" ? "Copy prompt and open Gemini to paste it" : `Summarize with ${name}`;
       return (
-        <a data-name={name} href={`${url}?q=${query}`} target="_blank" rel="noopener noreferrer"
+        <a data-name={name} href={name === "Gemini" ? url : `${url}?q=${query}`} target="_blank" rel="noopener noreferrer"
           aria-label={label} title={label}>
           <Icon aria-hidden="true" size="20" />
         </a>
@@ -40,12 +41,24 @@ const providers = [
     </button>
   </div>
   <span class="summary-status" role="status"></span>
+  <div class="gemini-feedback" role="status" aria-live="polite">
+    <a href={geminiUrl} target="_blank" rel="noopener noreferrer" hidden>
+      <svg class="ink-check" viewBox="0 0 30 30" aria-hidden="true">
+        <path pathLength="1" d="M22 5C12-1 1 8 3 18s14 13 21 5q4-4 2-11M7 7Q10 2 17 3" />
+        <path pathLength="1" d="M8 15q4 4 6 8Q20 10 29 3"/>
+      </svg>
+      <span>Prompt copied</span>
+      <span class="ink-dash">—</span>
+      <span>paste it into <span class="ink-word">Gemini<svg viewBox="0 0 65 8" aria-hidden="true"><path pathLength="1" d="M2 6Q29 0 63 3Q35 3 20 6" /></svg></span></span>
+    </a>
+  </div>
 </div>
 <dialog class="summary-note" aria-labelledby="summary-title">
   <form method="dialog"><button aria-label="Close" type="submit">×</button></form>
   <h2 id="summary-title">Summary prompt</h2>
   <p>Select and copy the prompt below to use it in your preferred AI assistant.</p>
   <textarea aria-label="Portfolio summary prompt" readonly>{prompt}</textarea>
+  <a href={geminiUrl} target="_blank" rel="noopener noreferrer" hidden>Open Gemini ↗</a>
 </dialog>
 
 <script>
@@ -53,9 +66,45 @@ const providers = [
   const copyStatus = row.querySelector<HTMLElement>(".summary-status")!;
   const dialog = document.querySelector<HTMLDialogElement>(".summary-note")!;
   const prompt = dialog.querySelector("textarea")!;
+  const icons = row.querySelector<HTMLElement>(".summary-icons")!;
+  const gemini = icons.querySelector<HTMLAnchorElement>('[data-name="Gemini"]')!;
+  const note = row.querySelector<HTMLAnchorElement>(".gemini-feedback a")!;
   let timeout: number;
+  let pending = false;
+  // Load the small, local handwriting font before the first confirmation.
+  void document.fonts.load('1em "Journal Hand"').catch(() => {});
 
-  async function copyPrompt() {
+  function resetNotice() {
+    window.clearTimeout(timeout);
+    copyStatus.textContent = "";
+    const restoreFocus = document.activeElement === note;
+    note.hidden = true;
+    icons.inert = false;
+    if (restoreFocus) gemini.focus({ preventScroll: true });
+  }
+
+  function showGeminiNote() {
+    const keyboard = gemini.matches(":focus-visible");
+    note.hidden = false;
+    icons.inert = true;
+    if (keyboard) note.focus({ preventScroll: true });
+    timeout = window.setTimeout(() => {
+      // The confirmation itself is a direct link if the browser blocks delayed tabs.
+      const tab = window.open("about:blank", "_blank");
+      if (tab) {
+        tab.opener = null;
+        tab.location.replace(note.href);
+        resetNotice();
+      } else {
+        timeout = window.setTimeout(resetNotice, 10000);
+      }
+    }, 1600);
+  }
+
+  async function copyPrompt(forGemini = false) {
+    if (pending) return;
+    pending = true;
+    resetNotice();
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(prompt.value);
@@ -76,21 +125,36 @@ const providers = [
         }
       }
     } catch {
+      dialog.querySelector("a")!.hidden = !forGemini;
       dialog.showModal();
       prompt.focus();
       prompt.select();
       return;
+    } finally {
+      pending = false;
     }
-    copyStatus.textContent = "Prompt copied";
-    window.clearTimeout(timeout);
-    timeout = window.setTimeout(() => { copyStatus.textContent = ""; }, 2000);
+    if (forGemini) {
+      showGeminiNote();
+    } else {
+      copyStatus.textContent = "Prompt copied";
+      timeout = window.setTimeout(resetNotice, 2000);
+    }
   }
 
-  row.querySelector(".summary-copy")!.addEventListener("click", copyPrompt);
-  // Gemini can ignore the query. Keep the native link and provide a paste fallback.
-  row.querySelector<HTMLAnchorElement>('[data-name="Gemini"]')!.addEventListener("click", event => {
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) void copyPrompt();
+  icons.querySelector(".summary-copy")!.addEventListener("click", () => copyPrompt());
+  gemini.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void copyPrompt(true);
   });
+  note.addEventListener("click", resetNotice);
+  document.addEventListener("keydown", event => {
+    if (!note.hidden && event.key === "Escape") resetNotice();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!note.hidden && !note.contains(event.target as Node)) resetNotice();
+  });
+  window.addEventListener("pagehide", resetNotice);
   dialog.addEventListener("click", event => {
     if (event.target !== dialog) return;
     const box = dialog.getBoundingClientRect();
