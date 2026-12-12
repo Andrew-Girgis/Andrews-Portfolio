@@ -50,14 +50,6 @@
   height: 1.05rem;
   border-left: 1px solid var(--rule);
 }
-.summary-copy path:last-child,
-.summary-actions:has(.summary-status:not(:empty)) .summary-copy path:first-child { display: none; }
-.summary-actions:has(.summary-status:not(:empty)) .summary-copy path:last-child { display: block; }
-.summary-actions:has(.summary-status:not(:empty)) .summary-label { visibility: hidden; }
-.summary-status { grid-area: label; justify-self: center; white-space: nowrap; font-style: italic; font-size: .9rem; }
-.summary-status:not(:empty) { color: var(--ink); }
-.summary-status:empty { display: none; }
-
 /* Manuscript • hairlines and a small italic caption */
 [data-edition=ink] .summary-actions::before,
 [data-edition=ink] .summary-actions::after {
@@ -224,15 +216,15 @@
   src: url("/fonts/handwriting.woff2") format("woff2");
   font-display: swap;
 }
-.summary-actions:has(.gemini-feedback a:not([hidden])) > :is(.summary-label, .summary-icons) {
+.summary-actions:has(.copy-feedback a:not([hidden])) > :is(.summary-label, .summary-icons) {
   visibility: hidden;
 }
-.gemini-feedback {
+.copy-feedback {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.gemini-feedback a:not([hidden]) {
+.copy-feedback a:not([hidden]) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +241,8 @@
   transform: rotate(-1.1deg);
   pointer-events: auto;
 }
-.gemini-feedback svg {
+.copy-feedback a:not([href]) .gemini-only { display: none; }
+.copy-feedback svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -259,14 +252,14 @@
 .ink-check { width: .47em; flex: none; margin-right: .07em; }
 .ink-check path:first-child { stroke-width: 1.1; opacity: .75; }
 .ink-check path:last-child { stroke-width: 2.2; }
-.ink-dash { font: .33em/1 Georgia, serif; letter-spacing: normal; transform: translateY(.3em) rotate(-4deg); }
+.ink-dash { display: inline-block; font: .33em/1 Georgia, serif; letter-spacing: normal; transform: translateY(-.3em) rotate(-4deg); }
 .ink-word { position: relative; display: inline-block; }
 .ink-word svg { position: absolute; width: 110%; left: -4%; top: calc(50% + .252em); }
 @media (prefers-reduced-motion: no-preference) {
-  .gemini-feedback a:not([hidden]) { animation: jot .2s ease-out both; }
-  .gemini-feedback path { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
-  .gemini-feedback .ink-check path:last-child { animation-delay: .14s; }
-  .gemini-feedback .ink-word path { animation-delay: .34s; }
+  .copy-feedback a:not([hidden]) { animation: jot .2s ease-out both; }
+  .copy-feedback path { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
+  .copy-feedback .ink-check path:last-child { animation-delay: .14s; }
+  .copy-feedback .ink-word path { animation-delay: .34s; }
   @keyframes jot { from { opacity: 0; transform: translateY(3px) rotate(-2deg); } }
   @keyframes check-off { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }

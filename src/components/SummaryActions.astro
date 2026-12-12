@@ -36,20 +36,18 @@ const providers = [
     <button type="button" class="summary-copy" aria-label="Copy summary prompt" title="Copy summary prompt">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path d="M8 7.5 18.8 7Q21 7 21 9L20.8 19Q21 21 19 21L10 21.4Q8 21.4 8 19Z M15.9 4.8Q16 2.5 14 2.6L5 3Q3 3 3 5L3.2 14Q3 16 5.4 16" />
-        <path d="m4 12 5 5L20 6" />
       </svg>
     </button>
   </div>
-  <span class="summary-status" role="status"></span>
-  <div class="gemini-feedback" role="status" aria-live="polite">
-    <a href={geminiUrl} target="_blank" rel="noopener noreferrer" hidden>
+  <div class="copy-feedback" role="status" aria-live="polite">
+    <a tabindex="-1" hidden>
       <svg class="ink-check" viewBox="0 0 30 30" aria-hidden="true">
         <path pathLength="1" d="M22 5C12-1 1 8 3 18s14 13 21 5q4-4 2-11M7 7Q10 2 17 3" />
         <path pathLength="1" d="M8 15q4 4 6 8Q20 10 29 3"/>
       </svg>
-      <span>Prompt copied</span>
-      <span class="ink-dash">—</span>
-      <span>paste it into <span class="ink-word">Gemini<svg viewBox="0 0 65 8" aria-hidden="true"><path pathLength="1" d="M2 6Q29 0 63 3Q35 3 20 6" /></svg></span></span>
+      <span>Prompt</span>
+      <span class="gemini-only">copied <span class="ink-dash">—</span> paste it into</span>
+      <span class="ink-word"><span>copied</span><svg viewBox="0 0 65 8" aria-hidden="true"><path pathLength="1" d="M2 6Q29 0 63 3Q35 3 20 6" /></svg></span>
     </a>
   </div>
 </div>
@@ -63,12 +61,14 @@ const providers = [
 
 <script>
   const row = document.querySelector<HTMLElement>(".summary-actions")!;
-  const copyStatus = row.querySelector<HTMLElement>(".summary-status")!;
+  const noticeDuration = 2100;
   const dialog = document.querySelector<HTMLDialogElement>(".summary-note")!;
   const prompt = dialog.querySelector("textarea")!;
   const icons = row.querySelector<HTMLElement>(".summary-icons")!;
   const gemini = icons.querySelector<HTMLAnchorElement>('[data-name="Gemini"]')!;
-  const note = row.querySelector<HTMLAnchorElement>(".gemini-feedback a")!;
+  const copyButton = icons.querySelector<HTMLButtonElement>(".summary-copy")!;
+  const note = row.querySelector<HTMLAnchorElement>(".copy-feedback a")!;
+  const underlined = note.querySelector("span.ink-word > span")!;
   let timeout: number;
   let pending = false;
   // Load the small, local handwriting font before the first confirmation.
@@ -76,29 +76,40 @@ const providers = [
 
   function resetNotice() {
     window.clearTimeout(timeout);
-    copyStatus.textContent = "";
     const restoreFocus = document.activeElement === note;
     note.hidden = true;
     icons.inert = false;
-    if (restoreFocus) gemini.focus({ preventScroll: true });
+    if (restoreFocus) (note.hasAttribute("href") ? gemini : copyButton).focus({ preventScroll: true });
   }
 
-  function showGeminiNote() {
-    const keyboard = gemini.matches(":focus-visible");
+  function showNotice(forGemini: boolean) {
+    const keyboard = (forGemini ? gemini : copyButton).matches(":focus-visible");
+    underlined.textContent = forGemini ? "Gemini" : "copied";
+    if (forGemini) {
+      note.href = gemini.href;
+      note.target = "_blank";
+      note.rel = "noopener noreferrer";
+      note.tabIndex = 0;
+    } else {
+      note.removeAttribute("href");
+      note.tabIndex = -1;
+    }
     note.hidden = false;
     icons.inert = true;
     if (keyboard) note.focus({ preventScroll: true });
-    timeout = window.setTimeout(() => {
-      // The confirmation itself is a direct link if the browser blocks delayed tabs.
-      const tab = window.open("about:blank", "_blank");
-      if (tab) {
-        tab.opener = null;
-        tab.location.replace(note.href);
-        resetNotice();
-      } else {
-        timeout = window.setTimeout(resetNotice, 10000);
-      }
-    }, 1600);
+    timeout = window.setTimeout(forGemini ? openGemini : resetNotice, noticeDuration);
+  }
+
+  function openGemini() {
+    // The confirmation itself is a direct link if the browser blocks delayed tabs.
+    const tab = window.open("about:blank", "_blank");
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(note.href);
+      resetNotice();
+    } else {
+      timeout = window.setTimeout(resetNotice, 10000);
+    }
   }
 
   async function copyPrompt(forGemini = false) {
@@ -133,15 +144,10 @@ const providers = [
     } finally {
       pending = false;
     }
-    if (forGemini) {
-      showGeminiNote();
-    } else {
-      copyStatus.textContent = "Prompt copied";
-      timeout = window.setTimeout(resetNotice, 2000);
-    }
+    showNotice(forGemini);
   }
 
-  icons.querySelector(".summary-copy")!.addEventListener("click", () => copyPrompt());
+  copyButton.addEventListener("click", () => copyPrompt());
   gemini.addEventListener("click", event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
