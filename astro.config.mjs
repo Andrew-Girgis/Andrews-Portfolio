@@ -3,6 +3,8 @@ import react from "@astrojs/react";
 import tailwind from "@astrojs/tailwind";
 import netlify from "@astrojs/netlify";
 
+const dev = process.argv.includes("dev");
+
 export default defineConfig({
   devToolbar: { enabled: false },
   output: "static",
@@ -14,8 +16,10 @@ export default defineConfig({
     }),
   ],
   // Local Astro uses the Sierra Worker directly, without Netlify edge emulation.
-  adapter: process.argv.includes("dev") ? undefined : netlify(),
+  adapter: dev ? undefined : netlify(),
   vite: {
+    // Keep builds and type checks from replacing dependencies served to an open preview.
+    cacheDir: dev ? "node_modules/.vite-dev" : "node_modules/.vite",
     server: { proxy: { "/api/": "http://localhost:8788" } },
     resolve: {
       alias: {

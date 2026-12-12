@@ -1,0 +1,96 @@
+/* Use the native placeholder at rest. Only the brief, decorative exit is split into letters. */
+.journal-chat form:not(.demo-compose) { position: relative; }
+.journal-chat input.journal-input:not([data-booking=true]):focus::placeholder { opacity: 0; }
+.prompt-exit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 3rem;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+  animation: ink-fade .32s ease-out both;
+}
+@keyframes ink-fade {
+  to { opacity: 0; transform: translateY(-.45em); }
+}
+[data-edition=woodcut] .prompt-exit { animation: print-snap .22s ease-in both; }
+@keyframes print-snap {
+  32% { transform: scaleY(1.12); }
+  86% { opacity: 1; transform: scaleY(.06); }
+  to { opacity: 0; transform: scale(.3,0); }
+}
+[data-edition=contour] .prompt-exit { animation: line-erase .38s ease-in-out both; }
+@keyframes line-erase {
+  from { clip-path: inset(0 12% 0 0); }
+  to { clip-path: inset(0 90% 0 0); }
+}
+[data-edition=charcoal] .prompt-exit { animation: charcoal-smudge .42s ease-out both; }
+@keyframes charcoal-smudge {
+  to { opacity: 0; filter: blur(5px); transform: translateX(.85em) skewX(-24deg); }
+}
+[data-edition=marker] .prompt-exit { animation: marker-pop .31s cubic-bezier(.55,0,.8,.55) both; }
+@keyframes marker-pop {
+  42% { transform: scale(1.09) rotate(-2deg); }
+  to { opacity: 0; transform: scale(.18) rotate(6deg); }
+}
+
+:is([data-edition=chalk], [data-edition=wash], [data-edition=atlas], [data-edition=fineliner]) .prompt-exit {
+  animation: clear-prompt .64s both;
+}
+@keyframes clear-prompt { 0%, 98% { opacity: 1; } to { opacity: 0; } }
+:is([data-edition=chalk], [data-edition=wash], [data-edition=atlas], [data-edition=fineliner]) .prompt-exit > span {
+  position: relative;
+  display: inline-block;
+  animation: var(--motion) .46s ease-out var(--delay) both;
+}
+[data-edition=chalk] .prompt-exit { --motion: chalk-crumble; }
+@keyframes chalk-crumble {
+  to { opacity: 0; transform: translate(var(--drift),1.5em) rotate(35deg) scale(.15); }
+}
+[data-edition=wash] .prompt-exit { --motion: wash-ripple; }
+[data-edition=wash] .prompt-exit > span { animation-delay: calc(var(--order) * 6ms); }
+@keyframes wash-ripple {
+  40% { transform: translateY(.18em); }
+  to { opacity: 0; transform: translateY(-.8em); filter: blur(2px); }
+}
+
+/* Pinpoints drift outward in the atlas. Fineliner scatters small four-point stars. */
+[data-edition=atlas] .prompt-exit { --motion: constellation; }
+[data-edition=fineliner] .prompt-exit { --motion: flakes; }
+@keyframes constellation {
+  30% { color: transparent; }
+  to { color: transparent; transform: translate(calc(var(--drift) * 2),var(--drift)); opacity: 0; }
+}
+@keyframes flakes {
+  28% { color: transparent; }
+  55% { opacity: 1; }
+  to { color: transparent; opacity: 0; transform: translate(var(--drift),calc(-1 * var(--lift))) rotate(65deg); }
+}
+:is([data-edition=atlas], [data-edition=fineliner]) .prompt-exit > span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: twinkle .46s ease-out var(--delay) both;
+}
+[data-edition=fineliner] .prompt-exit > span:nth-child(odd)::after {
+  width: 9px;
+  height: 11px;
+  clip-path: polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%);
+}
+@keyframes twinkle {
+  0%, 100% { transform: translate(-50%,-50%) scale(0); }
+  38% { transform: translate(-50%,-50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-exit { display: none; }
+}

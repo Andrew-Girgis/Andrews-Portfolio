@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import JournalInput from "./JournalInput";
+import "./JournalChat.css";
 import "./ChatDemo.css";
 
 const sentences = [
@@ -99,8 +101,9 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const question = draft.trim();
-    if (!question || busy) return;
+    const question = input.current?.value.trim();
+    if (!question) return;
+    // A new turn finishes the previous simulated response immediately.
     setTurns([...turns, { question, words: sampleReply() }]);
     setDraft("");
     setVisible(0);
@@ -149,10 +152,8 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
         </div>
       </section>
       <form className="demo-compose" onSubmit={submit}>
-        <input className="journal-input" type="text" ref={input} value={draft}
-          placeholder={placeholder} aria-label={placeholder} enterKeyHint="send"
-          onChange={event => setDraft(event.target.value)} maxLength={2000} autoComplete="off" />
-        <button type="submit" aria-label="Send demo question" disabled={!draft.trim() || busy}>
+        <JournalInput inputRef={input} value={draft} placeholder={placeholder} onChange={setDraft} />
+        <button type="submit" aria-label="Send demo question" disabled={!draft.trim()}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M4 12.5Q11 12 20 12M13 5.5 20 12l-7 6.5" />
           </svg>

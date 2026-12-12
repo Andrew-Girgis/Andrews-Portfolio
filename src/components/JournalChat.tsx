@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import SierraChatbot, { type InlineChatProps } from "./ui/sierrachatbot";
+import JournalInput from "./JournalInput";
 import "./JournalChat.css";
-import ChatDemo from "./ChatDemo";
-import { chatDemo } from "../config/chatDemo";
 
 const prompt = "Ask AI anything about Andrew.";
 
 export default function JournalChat({ children }: { children: ReactNode }) {
-  if (chatDemo) return <ChatDemo>{children}</ChatDemo>;
   return <SierraChatbot inlineView={JournalConversation}>{children}</SierraChatbot>;
 }
 
@@ -113,20 +111,13 @@ function JournalConversation({
             handleSubmit(event);
           }}
         >
-          <input
-            ref={input}
-            className="journal-input"
-            type="text"
-            enterKeyHint="send"
-            autoComplete="off"
-            aria-label={placeholder}
+          <JournalInput
+            inputRef={input}
             placeholder={placeholder}
             value={inputValue}
-            maxLength={2000}
-            onChange={event => setInputValue(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Escape" && open && !event.nativeEvent.isComposing) showBio();
-            }}
+            onChange={setInputValue}
+            onEscape={open ? showBio : undefined}
+            booking={open && booking}
             readOnly={busy || bookingStage === "unknown"}
           />
         </form>
