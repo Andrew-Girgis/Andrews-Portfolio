@@ -6,6 +6,12 @@ Run `npm ci` followed by `npm run dev` to open the Astro site at [localhost:8080
 
 The arrows at top left cycle through nine designs. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Star atlas](http://localhost:8080/?edition=atlas) selects a design on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
 
+## Try the chat demo
+
+The local dev server simulates Sierra in the browser. Type a question and press Enter or tap the arrow. Each reply contains one to six random sentences of Lorem ipsum. The design picker works mid-conversation. Use **Back to bio** or Escape to leave, then **Resume chat** to return. Reloading clears the conversation. The demo sends no chat requests and respects reduced motion.
+
+Use `PUBLIC_CHAT_DEMO=true npm run build` for a static demo on another device. Ordinary production builds keep the live Sierra integration. To test a configured local Worker, run `PUBLIC_CHAT_DEMO=false npm run dev`.
+
 ## Update the site
 
 - Home uses the inline Sierra interface in `src/components/JournalChat.tsx`. Press Enter to start a conversation. The local dev proxy expects the configured Sierra Worker at localhost on port 8788. Start it from `api/` with `npm run dev` after configuring development bindings, secrets and the local database. Keep secrets out of the site. The design preview can run independently.

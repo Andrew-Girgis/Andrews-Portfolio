@@ -1,5 +1,6 @@
 ---
 import "../styles/journal.css";
+import { chatDemo } from "../config/chatDemo";
 import Margins from "../components/Margins.astro";
 import Editions from "../components/Editions.astro";
 
@@ -39,7 +40,7 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
     <meta name="twitter:image" content="https://girg.is/og-image.svg" />
     {figure === "sisyphus" && <meta name="robots" content="noindex" />}
     <Editions bootstrap />
-    {import.meta.env.PROD && (
+    {import.meta.env.PROD && !chatDemo && (
       <>
         <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-3W5LHYR5GK"></script>
         <script is:inline>

@@ -1,0 +1,257 @@
+/* The biography sizes the column in both views. Only the pen line and the
+   contents of the sheet move, leaving the name, art and navigation at rest. */
+/* Contain the turning page and side sweeps within the reading column. */
+.page:has(.demo) { overflow: clip; overflow-clip-margin: 7px; }
+.demo {
+  --ease: cubic-bezier(.22,.75,.22,1);
+  --arrive: translateY(14px);
+  --leave: translateY(-10px);
+  --reveal: inset(0 0 0 0);
+  --soft: color-mix(in srgb, var(--ink) 7%, transparent);
+  position: relative;
+  isolation: isolate;
+}
+.demo-bio {
+  position: relative;
+  display: flow-root;
+  padding-top: 3rem;
+  min-height: 19rem;
+}
+.demo-resume {
+  position: absolute;
+  right: 0;
+  top: 3rem;
+  min-height: 44px;
+  font-size: .9em;
+  font-style: italic;
+  color: var(--muted);
+}
+.demo-bio:has(.demo-resume) .bio { transform: translateY(1.5rem); }
+.demo-thread {
+  position: absolute;
+  inset: 0 0 4rem;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.55;
+  transform-origin: top left;
+  clip-path: inset(0);
+}
+.demo-bio, .demo-thread {
+  transition: opacity .36s ease .26s, transform .58s var(--ease) .12s,
+    clip-path .58s var(--ease) .12s, filter .52s ease .14s, visibility 0s linear .12s;
+}
+.demo[data-active=true] .demo-bio, .demo[data-active=false] .demo-thread {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .2s ease, transform .32s ease, clip-path .3s ease,
+    filter .27s ease, visibility 0s linear .32s;
+}
+.demo[data-active=true] .demo-bio { transform: var(--leave); }
+.demo[data-active=false] .demo-thread {
+  transform: var(--arrive);
+  clip-path: var(--reveal);
+}
+.demo-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: .45em;
+  font-size: .92em;
+  font-style: italic;
+  color: var(--muted);
+}
+.demo-heading button { color: var(--ink); min-height: 44px; }
+.demo-heading button span { display: inline-block; transition: transform .25s ease; }
+.demo-heading button:hover span { transform: translateX(-.2em); }
+.demo-resume:hover, .demo-heading button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.demo :is(button, .demo-log):focus-visible { outline-offset: -2px; }
+.demo-log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  overflow-wrap: anywhere;
+  padding: .2em .55em .55em .16em;
+}
+.demo-transcript { display: flow-root; }
+.demo-turn + .demo-turn { margin-top: 1.45em; }
+.demo-question {
+  width: fit-content;
+  max-width: 90%;
+  margin: 0 0 .8em auto;
+  font-style: italic;
+  text-align: right;
+  color: var(--muted);
+}
+.demo-answer { position: relative; }
+.demo-answer p { margin: 0; }
+.demo-compose {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  transition: top .56s var(--ease) .05s;
+}
+.demo[data-active=true] .demo-compose { top: calc(100% - 3rem); }
+.demo .journal-input {
+  transition: border-radius .45s var(--ease), border-color .35s ease, background-color .45s ease;
+}
+.demo .journal-input:not(:placeholder-shown) { padding-right: 3rem; }
+.demo-compose button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: .15rem;
+  top: 0;
+  width: 2.8rem;
+  height: 3rem;
+  transition: opacity .2s, transform .3s var(--ease);
+}
+.demo-compose button:disabled { opacity: 0; transform: translateX(-.4rem); pointer-events: none; }
+.demo-compose svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.demo-dots { display: inline-flex; gap: .32em; padding: .5em .15em; vertical-align: middle; }
+.demo-dots i { width: .27em; height: .27em; border-radius: 50%; background: currentColor; }
+.demo-caret { display: inline-block; width: .11em; height: .9em; background: currentColor; margin-left: .15em; vertical-align: -.08em; opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-turn { animation: reply .45s var(--ease) both; }
+  .demo-answer p { animation: reply .35s var(--ease) both; }
+  .demo-dots i { animation: thinking .85s ease-in-out infinite alternate; }
+  .demo-dots i:nth-child(2) { animation-delay: .14s; }
+  .demo-dots i:nth-child(3) { animation-delay: .28s; }
+  @keyframes reply { from { opacity: 0; transform: var(--entry,translateY(.45rem)); } }
+  @keyframes thinking { from { opacity: .3; } to { transform: translateY(-.23em); } }
+}
+
+/* Manuscript — the page turns in from the spine, opening on a drop cap. */
+[data-edition=ink] .demo {
+  --arrive: perspective(850px) rotateY(-24deg) translateX(1.5rem);
+  --leave: perspective(850px) rotateY(12deg) translateX(-1rem);
+}
+[data-edition=ink] .demo-question { border-right: 1px solid var(--rule); padding-right: .85em; }
+[data-edition=ink] .demo-answer p::first-letter { float: left; font-size: 2.55em; line-height: .98; margin: .06em .1em 0 0; }
+
+/* Red chalk — a tilted note slides in, with a double stroke under the question. */
+[data-edition=chalk] .demo {
+  --arrive: translate(-2.4rem, .7rem) rotate(-3deg);
+  --leave: translate(1.8rem, -.5rem) rotate(2deg);
+  --entry: translateX(-.8rem);
+}
+[data-edition=chalk] .demo-question {
+  color: var(--ink);
+  text-align: left;
+  margin-left: 0;
+  position: relative;
+  font-size: 1.12em;
+}
+[data-edition=chalk] .demo-question::after {
+  content: ""; display: block; height: .26em; background: currentColor;
+  opacity: .6;
+  clip-path: polygon(0 40%, 95% 0, 100% 27%, 32% 50%, 88% 73%, 22% 89%, 36% 62%, 1% 68%);
+}
+[data-edition=chalk] .demo-answer { padding-left: 1.35em; }
+[data-edition=chalk] .demo-answer::before { content: "↳"; position: absolute; left: 0; color: var(--muted); }
+
+/* Star atlas — a vertical trail connects alternating stars. */
+[data-edition=atlas] .demo {
+  --arrive: translateY(-1rem);
+  --reveal: inset(0 0 100% 0);
+  --entry: translateY(-.5rem);
+}
+[data-edition=atlas] .demo-turn { margin-left: .6em; padding-left: 1.35em; border-left: 1px dashed var(--rule); }
+[data-edition=atlas] .demo-question { margin-left: 0; position: relative; text-align: left; }
+[data-edition=atlas] :is(.demo-question,.demo-answer)::before {
+  content: "✧"; position: absolute; top: 0; left: -2em; width: 1.25em;
+  background: var(--paper); text-align: center; font-style: normal;
+}
+[data-edition=atlas] .demo-answer::before { content: "✦"; }
+[data-edition=atlas] .demo[data-active=true] input { border-radius: .35em; }
+
+/* Ink wash — spread outwards from the centre. */
+[data-edition=wash] .demo { --arrive: scale(.94); --leave: scale(1.04); --entry: scale(.97); }
+[data-edition=wash] .demo-thread { transform-origin: center; clip-path: circle(80% at 50% 50%); }
+[data-edition=wash] .demo[data-active=false] .demo-thread { clip-path: circle(0 at 50% 50%); }
+[data-edition=wash] .demo-question {
+  margin-inline: auto; text-align: center; padding: .45em 1.1em;
+  background: var(--soft); border-radius: 62% 38% 54% 46% / 39% 55% 45% 61%;
+}
+[data-edition=wash] .demo-answer { padding-inline: .6em; }
+
+/* Woodcut — open from the centre like a print coming off a press. */
+[data-edition=woodcut] .demo { --reveal: inset(48% 0 48% 0); --arrive: scaleY(.91); --entry: scaleY(.92); }
+[data-edition=woodcut] .demo-thread { transform-origin: center; }
+[data-edition=woodcut] .demo-question {
+  max-width: 100%; width: 100%; text-align: center; border-block: 3px double var(--rule);
+  color: var(--ink); padding: .38em .5em; font-size: 1.07em;
+}
+[data-edition=woodcut] .demo-answer { padding-inline: .4em; }
+[data-edition=woodcut] .demo[data-active=true] input { border-radius: 0; border-width: 0 0 1px; }
+
+/* Contour — a horizontal sweep and open, offset quotations. */
+[data-edition=contour] .demo { --reveal: inset(0 100% 0 0); --arrive: translateX(1rem); --entry: translateX(.8rem); }
+[data-edition=contour] .demo-question { font-size: 1.12em; max-width: 82%; }
+[data-edition=contour] .demo-answer { padding-left: 1.7em; max-width: 94%; }
+[data-edition=contour] .demo-answer::before {
+  content: "“"; position: absolute; left: 0; top: -.12em; font-size: 3.5em; line-height: 1; color: var(--rule);
+}
+
+/* Charcoal — soft focus resolves into alternating smudges. */
+[data-edition=charcoal] .demo { --arrive: translateY(.6rem) scale(.97); --leave: scale(1.03); }
+[data-edition=charcoal] .demo [aria-hidden=true]:is(.demo-thread, .demo-bio) { filter: blur(7px); }
+[data-edition=charcoal] .demo-question {
+  background: var(--ink); color: var(--paper); border-radius: 1.1em 1.1em .2em 1.1em;
+  padding: .4em .95em; text-align: left;
+}
+[data-edition=charcoal] .demo-answer { background: var(--soft); padding: .65em .9em; border-radius: .2em 1.1em 1.1em; width: fit-content; max-width: 92%; }
+
+/* Fineliner — diagonal pen stroke, marginal star and faint ruled lines. */
+[data-edition=fineliner] .demo {
+  --reveal: polygon(0 0, 0 0, 0 0, 0 0);
+  --arrive: translate(-.4em, -.4em);
+  --entry: translateX(-.55em) rotate(-.6deg);
+}
+[data-edition=fineliner] .demo-thread { clip-path: polygon(0 0, 200% 0, 0 200%, 0 200%); }
+[data-edition=fineliner] .demo-question {
+  color: var(--ink); border-bottom: 1px solid var(--rule);
+  border-radius: 0 0 38% 12%; padding: 0 .55em .3em;
+}
+[data-edition=fineliner] .demo-answer {
+  padding-left: 1.5em; line-height: 1.88;
+  background: repeating-linear-gradient(transparent 0 calc(1.88em - 1px), var(--faint) calc(1.88em - 1px) 1.88em);
+}
+[data-edition=fineliner] .demo-answer::before { content: "✳"; position: absolute; left: .15em; top: 0; transform: rotate(-14deg); }
+
+/* Marker — springy, irregular speech outlines. */
+[data-edition=marker] .demo {
+  --arrive: translateY(1.6em) scale(.85) rotate(2deg);
+  --leave: scale(.93);
+  --entry: scale(.88) rotate(-1deg);
+  --ease: cubic-bezier(.25, 1.36, .44, 1);
+}
+[data-edition=marker] .demo-thread { transform-origin: center bottom; }
+[data-edition=marker] .demo-question, [data-edition=marker] .demo-answer {
+  width: fit-content; max-width: 92%; border: 2px solid var(--ink);
+  padding: .5em .85em; border-radius: 1.2em 1.5em .3em 1.4em / 1.1em 1em .32em 1.6em;
+  text-align: left;
+}
+[data-edition=marker] .demo-answer { border-radius: .28em 1.2em 1.4em 1.6em / .35em 1.6em 1.1em 1.45em; }
+[data-edition=marker] .demo[data-active=true] input { border: 2px solid var(--ink); border-radius: 1.6em 1.25em 1.55em 1.4em; }
+[data-edition=marker] .demo-compose svg { stroke-width: 2.3; }
+
+@media (max-width: 860px) {
+  .demo { max-height: 55rem; transition: max-height .55s ease; }
+  .demo[data-active=true] {
+    max-height: max(14rem, 100svh - 22rem);
+    overflow: clip;
+    overflow-clip-margin: 6px;
+  }
+  .demo-bio { flex-shrink: 0; }
+  .demo-heading { margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo, .demo *, .demo *::before, .demo *::after { transition: none !important; animation: none !important; }
+}

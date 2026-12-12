@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import SierraChatbot, { type InlineChatProps } from "./ui/sierrachatbot";
 import "./JournalChat.css";
+import ChatDemo from "./ChatDemo";
+import { chatDemo } from "../config/chatDemo";
 
 const prompt = "Ask AI anything about Andrew.";
 
 export default function JournalChat({ children }: { children: ReactNode }) {
+  if (chatDemo) return <ChatDemo>{children}</ChatDemo>;
   return <SierraChatbot inlineView={JournalConversation}>{children}</SierraChatbot>;
 }
 
