@@ -67,7 +67,7 @@ Much of `src/` is left over from the v1/v2 sites and is not reachable from any p
   - `POST /api/chat` (`chat.ts`): RAG plus OpenAI streaming over SSE. History is stored in D1. A classifier decides whether the booking tool is offered (`chat-tools.ts`). Traces go to Langfuse (`langfuse.ts`).
   - `POST /api/booking/drafts`, `.../:draftId/slot`, `.../:draftId/confirm`, `DELETE .../:draftId` (`booking.ts`, `cal.ts`): a draft-based booking flow against the Cal.com API.
 - Bindings (`api/wrangler.toml`): D1 `DB` and `RAG_DB` (both `sierra-db`), Vectorize `VECTORIZE` (`sierra-knowledge`, Cohere `embed-v4.0`, 1024-d), KV `GREETING_CACHE`, rate limiters for chat, booking search and booking confirm.
-- `RAG_BACKEND = "cloudflare"` is the live path (Cohere + Vectorize + D1). The Supabase path in `chat.ts`/`supabase.ts` is a fallback.
+- `RAG_BACKEND = "cloudflare"` is the RAG and storage backend (Cohere + Vectorize + D1).
 - Abuse controls: per-IP rate limiters, a per-day AI budget (`usage-limits.ts`, table `ai_usage_daily`), and per-session message limits in `chat.ts`.
 - The system prompt is in `api/src/system-prompt.ts`. User input, history, page metadata and retrieved content are passed to the model as **untrusted data**. Keep it that way.
 - The knowledge corpus is `api/knowledge/sources/**` plus `src/data/projects.ts`, configured in `api/knowledge/manifest.json`.
@@ -84,7 +84,7 @@ Much of `src/` is left over from the v1/v2 sites and is not reachable from any p
 ## Environment variables and secrets
 
 - Site (build time, public): `PUBLIC_FEATURE_WRITING`, `PUBLIC_FEATURE_RESOURCES`. See `.env.example`.
-- Worker secrets: `OPENAI_API_KEY`, `COHERE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `CAL_API_KEY` (or `CAL_COM_API_KEY`), plus optional `SUPABASE_*` for the fallback. Non-secret vars are under `[vars]` in `api/wrangler.toml`.
+- Worker secrets: `OPENAI_API_KEY`, `COHERE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `CAL_API_KEY` (or `CAL_COM_API_KEY`). Non-secret vars are under `[vars]` in `api/wrangler.toml`.
 - Actions secrets: `OPENAI_API_KEY` (`GITHUB_TOKEN` is automatic).
 - Never expose a secret to the client. Only `PUBLIC_*` variables may be read in `src/`.
 

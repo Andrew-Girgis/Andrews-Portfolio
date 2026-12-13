@@ -79,7 +79,7 @@ export async function traceSierraChat(env: Env, input: ChatTraceInput): Promise<
       output: { answer: input.answer },
       release: input.metadata.release,
       version: input.metadata.corpusVersion,
-      tags: ["sierra", "portfolio", String(input.metadata.ragBackend || "supabase")],
+      tags: ["sierra", "portfolio", String(input.metadata.ragBackend || "cloudflare")],
       metadata: input.metadata,
       environment: input.metadata.environment || "production",
     }, input.startTime),

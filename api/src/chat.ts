@@ -1,6 +1,5 @@
 import { Context } from "hono";
-import { Env, ChatRequest, DocumentMatch } from "./types";
-import { getSupabase } from "./supabase";
+import { Env, ChatRequest } from "./types";
 import { getOpenAI } from "./openai";
 import { buildSystemPrompt } from "./system-prompt";
 import { RagMatchTrace, traceSierraChat } from "./langfuse";
@@ -8,8 +7,6 @@ import { consumeDailyAiBudget } from "./usage-limits";
 import { collectToolCallNames, createChatTools, offeredBooking } from "./chat-tools";
 import { SanitizedVisitAttribution, sanitizeVisitAttribution } from "./visit-attribution";
 
-const SUPABASE_RAG_TOP_K = 5;
-const SUPABASE_RAG_MATCH_THRESHOLD = 0.3;
 const CLOUDFLARE_RAG_TOP_K = 5;
 const MAX_INPUT_CHARS = 2000;
 const RATE_LIMIT_MESSAGES = 10;
@@ -29,11 +26,10 @@ type ChatContext = {
   degraded: boolean;
 };
 type LimitResult = { allowed: true } | { allowed: false; status: number; message: string };
-type RagBackend = "supabase" | "cloudflare";
 type RagRetrievalResult = {
   context: string;
   matches: RagMatchTrace[];
-  backend: RagBackend;
+  backend: "cloudflare";
   corpusVersion: string;
   embeddingModel: string;
   embeddingDimension: number;
@@ -104,36 +100,18 @@ function approximateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-function formatSupabaseError(context: string, error: unknown): void {
-  if (error) {
-    console.error(`${context}:`, JSON.stringify(error));
-  }
-}
-
-function emptyRagResult(backend: RagBackend): RagRetrievalResult {
-  return backend === "cloudflare"
-    ? {
-      context: "",
-      matches: [],
-      backend,
-      corpusVersion: "cloudflare-cohere-1024-v1",
-      embeddingModel: "cohere/embed-v4.0",
-      embeddingDimension: 1024,
-      vectorIndex: "sierra-knowledge",
-      topK: CLOUDFLARE_RAG_TOP_K,
-      matchThreshold: null,
-    }
-    : {
-      context: "",
-      matches: [],
-      backend,
-      corpusVersion: "supabase-openai-1536",
-      embeddingModel: "openai/text-embedding-3-small",
-      embeddingDimension: 1536,
-      vectorIndex: "supabase/document_chunks",
-      topK: SUPABASE_RAG_TOP_K,
-      matchThreshold: SUPABASE_RAG_MATCH_THRESHOLD,
-    };
+function emptyRagResult(): RagRetrievalResult {
+  return {
+    context: "",
+    matches: [],
+    backend: "cloudflare",
+    corpusVersion: "cloudflare-cohere-1024-v1",
+    embeddingModel: "cohere/embed-v4.0",
+    embeddingDimension: 1024,
+    vectorIndex: "sierra-knowledge",
+    topK: CLOUDFLARE_RAG_TOP_K,
+    matchThreshold: null,
+  };
 }
 
 function safeJsonObject(text: string | null): Record<string, unknown> {
@@ -146,10 +124,6 @@ function safeJsonObject(text: string | null): Record<string, unknown> {
   }
 }
 
-function shouldUseCloudflareStorage(env: Env): boolean {
-  return env.RAG_BACKEND === "cloudflare";
-}
-
 async function ensureSession(
   env: Env,
   sessionId: string,
@@ -157,92 +131,61 @@ async function ensureSession(
   visit?: SanitizedVisitAttribution
 ): Promise<void> {
   const now = new Date().toISOString();
+  const existing = await env.DB
+    .prepare("SELECT id, user_id FROM chat_sessions WHERE id = ?")
+    .bind(sessionId)
+    .first<{ id: string; user_id: string }>();
 
-  if (shouldUseCloudflareStorage(env)) {
-    const existing = await env.DB
-      .prepare("SELECT id, user_id FROM chat_sessions WHERE id = ?")
-      .bind(sessionId)
-      .first<{ id: string; user_id: string }>();
-
-    if (existing && existing.user_id !== userId) {
-      throw new Error("Chat session does not belong to this user");
-    }
-
-    if (!existing) {
-      await env.DB
-        .prepare(
-          `INSERT INTO chat_sessions (
-            id, user_id, start_time, last_activity_at,
-            landing_page, referrer, referrer_host, utm_source, utm_medium, utm_campaign
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .bind(
-          sessionId,
-          userId,
-          now,
-          now,
-          visit?.landingPage ?? null,
-          visit?.referrer ?? null,
-          visit?.referrerHost ?? null,
-          visit?.utmSource ?? null,
-          visit?.utmMedium ?? null,
-          visit?.utmCampaign ?? null
-        )
-        .run();
-    } else {
-      await env.DB
-        .prepare(
-          `UPDATE chat_sessions
-           SET last_activity_at = ?,
-               landing_page = COALESCE(landing_page, ?),
-               referrer = COALESCE(referrer, ?),
-               referrer_host = COALESCE(referrer_host, ?),
-               utm_source = COALESCE(utm_source, ?),
-               utm_medium = COALESCE(utm_medium, ?),
-               utm_campaign = COALESCE(utm_campaign, ?)
-           WHERE id = ? AND user_id = ?`
-        )
-        .bind(
-          now,
-          visit?.landingPage ?? null,
-          visit?.referrer ?? null,
-          visit?.referrerHost ?? null,
-          visit?.utmSource ?? null,
-          visit?.utmMedium ?? null,
-          visit?.utmCampaign ?? null,
-          sessionId,
-          userId
-        )
-        .run();
-    }
-    return;
-  }
-
-  const supabase = getSupabase(env);
-  const { data, error } = await supabase
-    .from("chat_sessions")
-    .select("id,user_id")
-    .eq("id", sessionId)
-    .single();
-
-  if (error && error.code !== "PGRST116") {
-    formatSupabaseError("Supabase ensureSession select error", error);
-    throw new Error("Unable to load chat session");
-  }
-
-  if (!data) {
-    const { error: insertError } = await supabase.from("chat_sessions").insert({
-      id: sessionId,
-      user_id: userId,
-      start_time: now,
-    });
-
-    if (insertError) {
-      formatSupabaseError("Supabase ensureSession insert error", insertError);
-      throw new Error("Unable to create chat session");
-    }
-  } else if (data.user_id !== userId) {
+  if (existing && existing.user_id !== userId) {
     throw new Error("Chat session does not belong to this user");
+  }
+
+  if (!existing) {
+    await env.DB
+      .prepare(
+        `INSERT INTO chat_sessions (
+          id, user_id, start_time, last_activity_at,
+          landing_page, referrer, referrer_host, utm_source, utm_medium, utm_campaign
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        sessionId,
+        userId,
+        now,
+        now,
+        visit?.landingPage ?? null,
+        visit?.referrer ?? null,
+        visit?.referrerHost ?? null,
+        visit?.utmSource ?? null,
+        visit?.utmMedium ?? null,
+        visit?.utmCampaign ?? null
+      )
+      .run();
+  } else {
+    await env.DB
+      .prepare(
+        `UPDATE chat_sessions
+         SET last_activity_at = ?,
+             landing_page = COALESCE(landing_page, ?),
+             referrer = COALESCE(referrer, ?),
+             referrer_host = COALESCE(referrer_host, ?),
+             utm_source = COALESCE(utm_source, ?),
+             utm_medium = COALESCE(utm_medium, ?),
+             utm_campaign = COALESCE(utm_campaign, ?)
+         WHERE id = ? AND user_id = ?`
+      )
+      .bind(
+        now,
+        visit?.landingPage ?? null,
+        visit?.referrer ?? null,
+        visit?.referrerHost ?? null,
+        visit?.utmSource ?? null,
+        visit?.utmMedium ?? null,
+        visit?.utmCampaign ?? null,
+        sessionId,
+        userId
+      )
+      .run();
   }
 }
 
@@ -254,27 +197,10 @@ async function storeMessage(
   content: string,
   metadata: Record<string, unknown>
 ): Promise<void> {
-  if (shouldUseCloudflareStorage(env)) {
-    await env.DB
-      .prepare("INSERT INTO chat_messages (session_id, user_id, role, content, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(sessionId, userId, role, content, JSON.stringify(metadata), new Date().toISOString())
-      .run();
-    return;
-  }
-
-  const supabase = getSupabase(env);
-  const { error } = await supabase.from("chat_messages").insert({
-    session_id: sessionId,
-    user_id: userId,
-    role,
-    content,
-    metadata,
-  });
-
-  if (error) {
-    formatSupabaseError("Supabase storeMessage error", error);
-    throw new Error("Unable to store chat message");
-  }
+  await env.DB
+    .prepare("INSERT INTO chat_messages (session_id, user_id, role, content, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(sessionId, userId, role, content, JSON.stringify(metadata), new Date().toISOString())
+    .run();
 }
 
 async function storeUsageEstimate(
@@ -286,7 +212,7 @@ async function storeUsageEstimate(
   try {
     await storeMessage(env, sessionId, userId, "system", "usage_estimate", metadata);
   } catch (error) {
-    console.error("Supabase storeUsageEstimate error:", error);
+    console.error("D1 storeUsageEstimate error:", error);
   }
 }
 
@@ -294,52 +220,31 @@ async function countMessages(
   env: Env,
   filters: { sessionId?: string; userId?: string; since?: string; role?: ChatRole }
 ): Promise<number> {
-  if (shouldUseCloudflareStorage(env)) {
-    const clauses: string[] = [];
-    const bindings: string[] = [];
-    if (filters.sessionId) {
-      clauses.push("session_id = ?");
-      bindings.push(filters.sessionId);
-    }
-    if (filters.userId) {
-      clauses.push("user_id = ?");
-      bindings.push(filters.userId);
-    }
-    if (filters.role) {
-      clauses.push("role = ?");
-      bindings.push(filters.role);
-    }
-    if (filters.since) {
-      clauses.push("created_at >= ?");
-      bindings.push(filters.since);
-    }
-
-    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
-    const row = await env.DB
-      .prepare(`SELECT COUNT(*) AS count FROM chat_messages${where}`)
-      .bind(...bindings)
-      .first<{ count: number }>();
-    return row?.count || 0;
+  const clauses: string[] = [];
+  const bindings: string[] = [];
+  if (filters.sessionId) {
+    clauses.push("session_id = ?");
+    bindings.push(filters.sessionId);
+  }
+  if (filters.userId) {
+    clauses.push("user_id = ?");
+    bindings.push(filters.userId);
+  }
+  if (filters.role) {
+    clauses.push("role = ?");
+    bindings.push(filters.role);
+  }
+  if (filters.since) {
+    clauses.push("created_at >= ?");
+    bindings.push(filters.since);
   }
 
-  const supabase = getSupabase(env);
-  let query = supabase
-    .from("chat_messages")
-    .select("id", { count: "exact", head: true });
-
-  if (filters.sessionId) query = query.eq("session_id", filters.sessionId);
-  if (filters.userId) query = query.eq("user_id", filters.userId);
-  if (filters.role) query = query.eq("role", filters.role);
-  if (filters.since) query = query.gte("created_at", filters.since);
-
-  const { count, error } = await query;
-
-  if (error) {
-    formatSupabaseError("Supabase countMessages error", error);
-    throw new Error("Unable to count chat messages");
-  }
-
-  return count || 0;
+  const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+  const row = await env.DB
+    .prepare(`SELECT COUNT(*) AS count FROM chat_messages${where}`)
+    .bind(...bindings)
+    .first<{ count: number }>();
+  return row?.count || 0;
 }
 
 async function loadRecentUserMessages(
@@ -347,29 +252,11 @@ async function loadRecentUserMessages(
   sessionId: string,
   limit: number
 ): Promise<string[]> {
-  if (shouldUseCloudflareStorage(env)) {
-    const { results } = await env.DB
-      .prepare("SELECT content FROM chat_messages WHERE session_id = ? AND role = 'user' ORDER BY created_at DESC LIMIT ?")
-      .bind(sessionId, limit)
-      .all<{ content: string }>();
-    return (results || []).map((row) => row.content);
-  }
-
-  const supabase = getSupabase(env);
-  const { data, error } = await supabase
-    .from("chat_messages")
-    .select("content")
-    .eq("session_id", sessionId)
-    .eq("role", "user")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (error) {
-    formatSupabaseError("Supabase loadRecentUserMessages error", error);
-    throw new Error("Unable to load recent user messages");
-  }
-
-  return (data || []).map((row: { content: string }) => row.content);
+  const { results } = await env.DB
+    .prepare("SELECT content FROM chat_messages WHERE session_id = ? AND role = 'user' ORDER BY created_at DESC LIMIT ?")
+    .bind(sessionId, limit)
+    .all<{ content: string }>();
+  return (results || []).map((row) => row.content);
 }
 
 async function enforceChatLimits(env: Env, sessionId: string, userId: string, chatInput: string): Promise<LimitResult> {
@@ -436,90 +323,28 @@ function buildSummaryFromMessages(messages: ChatHistoryMessage[]): string {
 
 async function loadChatContext(
   env: Env,
-  sessionId: string,
-  fallbackHistory: ChatHistoryMessage[] = []
+  sessionId: string
 ): Promise<ChatContext> {
-  if (shouldUseCloudflareStorage(env)) {
-    const { results: recentData } = await env.DB
-      .prepare("SELECT role, content, created_at FROM chat_messages WHERE session_id = ? AND role IN ('user', 'assistant') ORDER BY created_at DESC LIMIT ?")
-      .bind(sessionId, RECENT_MESSAGE_LIMIT)
-      .all<D1ChatMessageRow>();
-
-    const recentMessages = (recentData || [])
-      .reverse()
-      .map((row) => ({
-        role: row.role as "user" | "assistant",
-        content: row.content,
-      }));
-
-    const { results: summaryData } = await env.DB
-      .prepare("SELECT role, content, created_at FROM chat_messages WHERE session_id = ? AND role IN ('user', 'assistant') ORDER BY created_at DESC LIMIT ? OFFSET ?")
-      .bind(sessionId, SUMMARY_SOURCE_LIMIT, RECENT_MESSAGE_LIMIT)
-      .all<D1ChatMessageRow>();
-
-    const olderMessages = (summaryData || [])
-      .reverse()
-      .map((row) => ({
-        role: row.role as "user" | "assistant",
-        content: row.content,
-      }));
-
-    return {
-      messages: recentMessages,
-      summary: buildSummaryFromMessages(olderMessages),
-      totalUserMessages: recentMessages.filter((message) => message.role === "user").length,
-      degraded: false,
-    };
-  }
-
-  const supabase = getSupabase(env);
-  const { data: recentData, error: recentError } = await supabase
-    .from("chat_messages")
-    .select("role, content, created_at")
-    .eq("session_id", sessionId)
-    .in("role", ["user", "assistant"])
-    .order("created_at", { ascending: false })
-    .limit(RECENT_MESSAGE_LIMIT);
-
-  if (recentError) {
-    formatSupabaseError("Supabase loadChatContext recent error", recentError);
-
-    const fallback = fallbackHistory
-      .filter((message) => message.content.trim())
-      .slice(-CLIENT_FALLBACK_HISTORY_LIMIT);
-
-    return {
-      messages: fallback,
-      summary: fallback.length > CLIENT_FALLBACK_HISTORY_LIMIT / 2 ? "Conversation history recovered from the current browser session because server-side memory was unavailable." : "",
-      totalUserMessages: fallback.filter((message) => message.role === "user").length,
-      degraded: true,
-    };
-  }
+  const { results: recentData } = await env.DB
+    .prepare("SELECT role, content, created_at FROM chat_messages WHERE session_id = ? AND role IN ('user', 'assistant') ORDER BY created_at DESC LIMIT ?")
+    .bind(sessionId, RECENT_MESSAGE_LIMIT)
+    .all<D1ChatMessageRow>();
 
   const recentMessages = (recentData || [])
     .reverse()
-    .map((row: { role: string; content: string }) => ({
+    .map((row) => ({
       role: row.role as "user" | "assistant",
       content: row.content,
     }));
 
-  const totalUserMessages = recentMessages.filter((message) => message.role === "user").length;
-
-  const { data: summaryData, error: summaryError } = await supabase
-    .from("chat_messages")
-    .select("role, content, created_at")
-    .eq("session_id", sessionId)
-    .in("role", ["user", "assistant"])
-    .order("created_at", { ascending: false })
-    .range(RECENT_MESSAGE_LIMIT, RECENT_MESSAGE_LIMIT + SUMMARY_SOURCE_LIMIT - 1);
-
-  if (summaryError) {
-    formatSupabaseError("Supabase loadChatContext summary error", summaryError);
-  }
+  const { results: summaryData } = await env.DB
+    .prepare("SELECT role, content, created_at FROM chat_messages WHERE session_id = ? AND role IN ('user', 'assistant') ORDER BY created_at DESC LIMIT ? OFFSET ?")
+    .bind(sessionId, SUMMARY_SOURCE_LIMIT, RECENT_MESSAGE_LIMIT)
+    .all<D1ChatMessageRow>();
 
   const olderMessages = (summaryData || [])
     .reverse()
-    .map((row: { role: string; content: string }) => ({
+    .map((row) => ({
       role: row.role as "user" | "assistant",
       content: row.content,
     }));
@@ -527,7 +352,7 @@ async function loadChatContext(
   return {
     messages: recentMessages,
     summary: buildSummaryFromMessages(olderMessages),
-    totalUserMessages,
+    totalUserMessages: recentMessages.filter((message) => message.role === "user").length,
     degraded: false,
   };
 }
@@ -578,11 +403,11 @@ async function embedCohereQuery(env: Env, query: string): Promise<number[] | nul
   }
 }
 
-async function retrieveRelevantDocsFromCloudflare(
+async function retrieveRelevantDocs(
   env: Env,
   query: string
 ): Promise<RagRetrievalResult> {
-  const empty = emptyRagResult("cloudflare");
+  const empty = emptyRagResult();
   const embedding = await embedCohereQuery(env, query);
   if (!embedding) return empty;
 
@@ -638,80 +463,6 @@ async function retrieveRelevantDocsFromCloudflare(
     console.error("Cloudflare RAG retrieval error:", error);
     return empty;
   }
-}
-
-async function retrieveRelevantDocsFromSupabase(
-  env: Env,
-  query: string
-): Promise<RagRetrievalResult> {
-  const empty = emptyRagResult("supabase");
-  const openai = getOpenAI(env);
-  const supabase = getSupabase(env);
-
-  let embeddingResponse;
-  try {
-    embeddingResponse = await openai.embeddings.create({
-      model: "text-embedding-3-small",
-      input: query,
-    });
-  } catch (err) {
-    console.error("Embedding creation error:", err);
-    return empty;
-  }
-
-  const queryEmbedding = embeddingResponse.data[0].embedding;
-
-  const { data, error } = await supabase.rpc("match_documents", {
-    query_embedding: JSON.stringify(queryEmbedding),
-    match_count: SUPABASE_RAG_TOP_K,
-    match_threshold: SUPABASE_RAG_MATCH_THRESHOLD,
-  });
-
-  if (error) {
-    console.error("RAG retrieval error:", JSON.stringify(error));
-  }
-  if (!data || data.length === 0) {
-    return empty;
-  }
-
-  console.log(`RAG supabase: ${data.length} results, top similarity: ${(data as DocumentMatch[])[0]?.similarity?.toFixed(3)}`);
-
-  const matches = (data as DocumentMatch[]).map((doc) => ({
-    id: doc.id,
-    documentId: doc.document_id,
-    title: typeof doc.metadata?.title === "string" ? doc.metadata.title : undefined,
-    source: typeof doc.metadata?.source === "string" ? doc.metadata.source : undefined,
-    similarity: doc.similarity,
-    metadata: doc.metadata,
-  }));
-
-  const context = (data as DocumentMatch[])
-    .map((doc, i) => `[Result ${i + 1}] (similarity: ${doc.similarity.toFixed(3)})\n${doc.content}`)
-    .join("\n\n");
-
-  return { ...empty, context, matches };
-}
-
-async function retrieveRelevantDocs(
-  env: Env,
-  query: string
-): Promise<RagRetrievalResult> {
-  const preferredBackend = env.RAG_BACKEND === "cloudflare" ? "cloudflare" : "supabase";
-  const primary = preferredBackend === "cloudflare"
-    ? await retrieveRelevantDocsFromCloudflare(env, query)
-    : await retrieveRelevantDocsFromSupabase(env, query);
-
-  if (primary.context || preferredBackend === "supabase") return primary;
-
-  const supabaseUrl = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = env.SUPABASE_SECRET_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !supabaseKey) {
-    console.warn("Cloudflare RAG returned no context and Supabase fallback is not configured.");
-    return primary;
-  }
-
-  console.warn("Cloudflare RAG returned no context; falling back to Supabase RAG.");
-  return retrieveRelevantDocsFromSupabase(env, query);
 }
 
 export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Response> {
@@ -781,7 +532,7 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
       messageMetadata.approxInputTokens = approximateTokens(trimmedInput);
 
       await storeMessage(c.env, sessionId, user_id, "user", trimmedInput, messageMetadata);
-      chatContext = await loadChatContext(c.env, sessionId, fallbackHistory);
+      chatContext = await loadChatContext(c.env, sessionId);
     } catch (error) {
       if (error instanceof Error && error.message === "Chat session does not belong to this user") {
         return c.json({ error: "Invalid chat session." }, 403);

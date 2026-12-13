@@ -4,7 +4,7 @@ export interface Env {
   LANGFUSE_PUBLIC_KEY: string;
   LANGFUSE_SECRET_KEY: string;
   LANGFUSE_BASE_URL: string;
-  RAG_BACKEND?: "supabase" | "cloudflare";
+  RAG_BACKEND?: "cloudflare";
   CAL_API_KEY?: string;
   CAL_COM_API_KEY?: string;
   CAL_USERNAME: string;
@@ -12,10 +12,6 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   CHAT_DAILY_AI_LIMIT: string;
   BOOKING_PARSE_DAILY_AI_LIMIT: string;
-  SUPABASE_URL?: string;
-  SUPABASE_SECRET_KEY?: string;
-  NEXT_PUBLIC_SUPABASE_URL?: string;
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
   GREETING_CACHE: KVNamespace;
   DB: D1Database;
   RAG_DB: D1Database;
@@ -89,14 +85,6 @@ export interface ChatSessionRow {
   utm_medium?: string | null;
   utm_campaign?: string | null;
   last_activity_at?: string | null;
-}
-
-export interface DocumentMatch {
-  id: string;
-  document_id: string;
-  content: string;
-  metadata: Record<string, unknown>;
-  similarity: number;
 }
 
 export interface BookingDraftRow {
