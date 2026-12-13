@@ -21,11 +21,11 @@ const providers = [
   { name: "Perplexity", url: "https://www.perplexity.ai/search", Icon: SiPerplexity },
 ];
 ---
-<div class="summary-actions" role="group" aria-label="Summarize Andrew’s portfolio">
-  <span class="summary-label">Summarize with</span>
+<div class="summary-actions" role="group" aria-label="Ask your AI about Andrew">
+  <span class="summary-label">Ask your AI</span>
   <div class="summary-icons">
     {providers.map(({ name, url, Icon }) => {
-      const label = name === "Gemini" ? "Copy prompt and open Gemini to paste it" : `Summarize with ${name}`;
+      const label = name === "Gemini" ? "Copy prompt and open Gemini to paste it" : `Ask ${name} about Andrew`;
       return (
         <a data-name={name} href={name === "Gemini" ? url : `${url}?q=${query}`} target="_blank" rel="noopener noreferrer"
           aria-label={label} title={label}>
@@ -33,7 +33,7 @@ const providers = [
         </a>
       );
     })}
-    <button type="button" class="summary-copy" aria-label="Copy summary prompt" title="Copy summary prompt">
+    <button type="button" class="summary-copy" aria-label="Copy prompt for your AI" title="Copy prompt for your AI">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path d="M8 7.5 18.8 7Q21 7 21 9L20.8 19Q21 21 19 21L10 21.4Q8 21.4 8 19Z M15.9 4.8Q16 2.5 14 2.6L5 3Q3 3 3 5L3.2 14Q3 16 5.4 16" />
       </svg>
@@ -59,9 +59,9 @@ const providers = [
 </div>
 <dialog class="summary-note" aria-labelledby="summary-title">
   <form method="dialog"><button aria-label="Close" type="submit">×</button></form>
-  <h2 id="summary-title">Summary prompt</h2>
-  <p>Select and copy the prompt below to use it in your preferred AI assistant.</p>
-  <textarea aria-label="Portfolio summary prompt" readonly>{prompt}</textarea>
+  <h2 id="summary-title">Prompt for your AI</h2>
+  <p>Select and copy this prompt, then paste it into your AI.</p>
+  <textarea aria-label="Prompt about Andrew" readonly>{prompt}</textarea>
   <a href={geminiUrl} target="_blank" rel="noopener noreferrer" hidden>Open Gemini ↗</a>
 </dialog>
 

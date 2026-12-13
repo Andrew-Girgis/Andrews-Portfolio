@@ -8,3 +8,15 @@
     }
   }
 }
+
+/* Home centres its masthead and bio, except editions that open with a drop cap. */
+html:not([data-opening="cap"]) :is(.page:has(> .home-intro) > header, .home-intro p.bio) {
+  text-align: center;
+}
+/* On tablets, centre on the page axis and keep the same clearance from Icarus on both sides. */
+@media (min-width: 541px) and (max-width: 860px) {
+  html:not([data-opening="cap"]) .page:has(> .home-intro) > header {
+    max-width: calc(100vw - 2 * (min(21vw, 157px) + 1vw + .75rem));
+    margin-inline: auto;
+  }
+}

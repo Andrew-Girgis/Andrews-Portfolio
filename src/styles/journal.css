@@ -172,6 +172,8 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   min-width: 44px; min-height: var(--target-height);
   background: var(--paper);
 }
+/* Let the paper grain show through around the sun and moon. */
+.tools .mode { background: transparent; }
 .tools button:focus-visible, #proofs [data-proof]:focus {
   outline: 2px solid var(--ink); outline-offset: -3px;
 }

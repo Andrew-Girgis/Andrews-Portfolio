@@ -15,6 +15,8 @@
   pointer-events: none;
   user-select: none;
 }
+/* Match the native placeholder inset: input border plus padding. */
+[data-opening="cap"] .prompt-exit { text-align: left; padding-inline: calc(1.2rem + 1px); }
 [data-exit=ink-fade] .prompt-exit { animation: ink-fade .32s ease-out both; }
 @keyframes ink-fade {
   to { opacity: 0; transform: translateY(-.45em); }

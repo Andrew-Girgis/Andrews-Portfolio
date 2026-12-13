@@ -219,3 +219,9 @@
     to { opacity: 1; }
   }
 }
+
+/* Drop-cap editions keep the prompt on the same left edge as the bio. */
+[data-opening="cap"] .journal-chat .journal-input::placeholder,
+[data-opening="cap"] .journal-chat button.journal-input {
+  text-align: left;
+}
