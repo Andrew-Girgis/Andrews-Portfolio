@@ -6,6 +6,7 @@ import { buildSystemPrompt } from "./system-prompt";
 import { RagMatchTrace, traceSierraChat } from "./langfuse";
 import { consumeDailyAiBudget } from "./usage-limits";
 import { collectToolCallNames, createChatTools, offeredBooking } from "./chat-tools";
+import { SanitizedVisitAttribution, sanitizeVisitAttribution } from "./visit-attribution";
 
 const SUPABASE_RAG_TOP_K = 5;
 const SUPABASE_RAG_MATCH_THRESHOLD = 0.3;
@@ -149,7 +150,14 @@ function shouldUseCloudflareStorage(env: Env): boolean {
   return env.RAG_BACKEND === "cloudflare";
 }
 
-async function ensureSession(env: Env, sessionId: string, userId: string): Promise<void> {
+async function ensureSession(
+  env: Env,
+  sessionId: string,
+  userId: string,
+  visit?: SanitizedVisitAttribution
+): Promise<void> {
+  const now = new Date().toISOString();
+
   if (shouldUseCloudflareStorage(env)) {
     const existing = await env.DB
       .prepare("SELECT id, user_id FROM chat_sessions WHERE id = ?")
@@ -162,8 +170,49 @@ async function ensureSession(env: Env, sessionId: string, userId: string): Promi
 
     if (!existing) {
       await env.DB
-        .prepare("INSERT INTO chat_sessions (id, user_id, start_time) VALUES (?, ?, ?)")
-        .bind(sessionId, userId, new Date().toISOString())
+        .prepare(
+          `INSERT INTO chat_sessions (
+            id, user_id, start_time, last_activity_at,
+            landing_page, referrer, referrer_host, utm_source, utm_medium, utm_campaign
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          sessionId,
+          userId,
+          now,
+          now,
+          visit?.landingPage ?? null,
+          visit?.referrer ?? null,
+          visit?.referrerHost ?? null,
+          visit?.utmSource ?? null,
+          visit?.utmMedium ?? null,
+          visit?.utmCampaign ?? null
+        )
+        .run();
+    } else {
+      await env.DB
+        .prepare(
+          `UPDATE chat_sessions
+           SET last_activity_at = ?,
+               landing_page = COALESCE(landing_page, ?),
+               referrer = COALESCE(referrer, ?),
+               referrer_host = COALESCE(referrer_host, ?),
+               utm_source = COALESCE(utm_source, ?),
+               utm_medium = COALESCE(utm_medium, ?),
+               utm_campaign = COALESCE(utm_campaign, ?)
+           WHERE id = ? AND user_id = ?`
+        )
+        .bind(
+          now,
+          visit?.landingPage ?? null,
+          visit?.referrer ?? null,
+          visit?.referrerHost ?? null,
+          visit?.utmSource ?? null,
+          visit?.utmMedium ?? null,
+          visit?.utmCampaign ?? null,
+          sessionId,
+          userId
+        )
         .run();
     }
     return;
@@ -185,7 +234,7 @@ async function ensureSession(env: Env, sessionId: string, userId: string): Promi
     const { error: insertError } = await supabase.from("chat_sessions").insert({
       id: sessionId,
       user_id: userId,
-      start_time: new Date().toISOString(),
+      start_time: now,
     });
 
     if (insertError) {
@@ -682,7 +731,8 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
     );
   }
 
-  const { chatInput, sessionId, user_id, currentPage, pageTitle, pageData } = body;
+  const { chatInput, sessionId, user_id, currentPage, pageTitle, pageData, visit } = body;
+  const sanitizedVisit = sanitizeVisitAttribution(visit, currentPage);
   const trimmedInput = chatInput.trim();
 
   if (!trimmedInput) {
@@ -718,7 +768,7 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
     let persistenceAvailable = true;
 
     try {
-      await ensureSession(c.env, sessionId, user_id);
+      await ensureSession(c.env, sessionId, user_id, sanitizedVisit);
 
       const limitResult = await enforceChatLimits(c.env, sessionId, user_id, trimmedInput);
       if (!limitResult.allowed) {
@@ -895,6 +945,11 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
               matchThreshold: ragRetrieval.matchThreshold,
               page: currentPage,
               pageTitle,
+              landingPage: sanitizedVisit.landingPage,
+              referrerHost: sanitizedVisit.referrerHost,
+              utmSource: sanitizedVisit.utmSource,
+              utmMedium: sanitizedVisit.utmMedium,
+              utmCampaign: sanitizedVisit.utmCampaign,
               degradedMemory: chatContext.degraded || !persistenceAvailable,
               persistenceAvailable,
               bookingToolAllowed,

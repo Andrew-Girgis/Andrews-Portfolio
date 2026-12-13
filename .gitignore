@@ -51,3 +51,9 @@ Sierra Temp.json
 
 # s: encrypted secrets
 .senv
+
+# Local per-project GA4 MCP configs
+.agents/plugins/ga4/
+.mcp.json
+.codex/config.toml
+.pi/mcp.json

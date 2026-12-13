@@ -25,6 +25,15 @@ export interface Env {
   BOOKING_CONFIRM_RATE_LIMITER: RateLimit;
 }
 
+export interface VisitAttribution {
+  landingPage?: string;
+  referrer?: string;
+  referrerHost?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+}
+
 export interface ChatRequest {
   action: string;
   user_id: string;
@@ -33,6 +42,7 @@ export interface ChatRequest {
   currentPage?: string;
   pageTitle?: string;
   pageData?: Record<string, unknown>;
+  visit?: VisitAttribution;
   history?: Array<{
     role: "user" | "assistant";
     content: string;
@@ -72,6 +82,13 @@ export interface ChatSessionRow {
   start_time: string;
   end_time: string | null;
   has_feedback: boolean;
+  landing_page?: string | null;
+  referrer?: string | null;
+  referrer_host?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  last_activity_at?: string | null;
 }
 
 export interface DocumentMatch {

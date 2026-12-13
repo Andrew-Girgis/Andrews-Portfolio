@@ -24,6 +24,7 @@ type HeroTypingWindow = Window & {
 };
 
 const SIERRA_WAVE_STORAGE_KEY = "hasSeenSierraWave";
+const SIERRA_VISIT_ATTRIBUTION_KEY = "sierra_visit_attribution";
 const API_BASE_URL = import.meta.env.DEV ? "http://localhost:8788/api" : "/api";
 const CHAT_API_URL = `${API_BASE_URL}/chat`;
 const SIERRA_WAVE_VIDEO_SRC = "/sierra-wave.webm";
@@ -89,6 +90,18 @@ function extractPageContext() {
     currentPage: window.location.pathname,
     pageTitle: document.title,
   };
+}
+
+function getVisitAttribution() {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(SIERRA_VISIT_ATTRIBUTION_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const SierraChatbot = () => {
@@ -321,6 +334,7 @@ const SierraChatbot = () => {
 
     try {
       const pageContext = extractPageContext();
+      const visit = getVisitAttribution();
       const response = await fetch(CHAT_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -331,6 +345,7 @@ const SierraChatbot = () => {
           chatInput: message,
           currentPage: pageContext.currentPage,
           pageTitle: pageContext.pageTitle,
+          visit,
           history: fallbackHistory,
         }),
       });

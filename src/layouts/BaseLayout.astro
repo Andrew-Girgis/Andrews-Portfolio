@@ -67,6 +67,51 @@ const {
         document.documentElement.classList.add(theme);
       })();
     </script>
+    <script is:inline>
+      (function () {
+        try {
+          var key = "sierra_visit_attribution";
+          if (sessionStorage.getItem(key)) return;
+          var ownHosts = {
+            "girg.is": true,
+            "www.girg.is": true,
+            "andrew-girgis.com": true,
+            "www.andrew-girgis.com": true,
+          };
+          var params = new URLSearchParams(window.location.search);
+          var referrer = "";
+          var referrerHost = "";
+          if (document.referrer) {
+            try {
+              var refUrl = new URL(document.referrer);
+              var host = refUrl.hostname.toLowerCase();
+              if (
+                (refUrl.protocol === "http:" || refUrl.protocol === "https:") &&
+                host !== window.location.hostname.toLowerCase() &&
+                !ownHosts[host]
+              ) {
+                referrerHost = host;
+                referrer = (refUrl.origin + refUrl.pathname).slice(0, 300);
+              }
+            } catch (e) {}
+          }
+          var clean = function (v) {
+            return v ? v.trim().slice(0, 120) : "";
+          };
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({
+              landingPage: window.location.pathname.slice(0, 200),
+              referrer: referrer,
+              referrerHost: referrerHost,
+              utmSource: clean(params.get("utm_source")),
+              utmMedium: clean(params.get("utm_medium")),
+              utmCampaign: clean(params.get("utm_campaign")),
+            }),
+          );
+        } catch (e) {}
+      })();
+    </script>
   </head>
 <body class="min-h-screen bg-background text-foreground font-mono transition-colors duration-300">
     <noscript>
