@@ -53,10 +53,16 @@ function JournalConversation({
                     </p>
                   );
                 }
+                const hasText = !!message.content.trim();
+                const prose = hasText && !message.isError && !message.sensitive && !message.bookingRelated;
                 return (
-                  <p key={message.id} className={message.isUser ? "journal-question" : undefined}>
-                    {message.isUser ? message.content : renderMessageText(message.content)}
-                    {message.isStreaming && !message.content && <ReplyLoader />}
+                  <p key={message.id} data-speaker={message.isUser ? "user" : "assistant"} data-prose={prose || undefined}>
+                    {prose && <>
+                      <span className="speaker-name">{message.isUser ? "You: " : "Sierra: "}</span>
+                      <span className="speaker-mark" aria-hidden="true" />
+                    </>}
+                    {message.isStreaming && !hasText ? <ReplyLoader /> :
+                      message.isUser ? message.content : renderMessageText(message.content)}
                   </p>
                 );
               })}

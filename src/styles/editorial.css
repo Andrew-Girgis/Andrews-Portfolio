@@ -1,0 +1,10 @@
+/* The inline boundary after I keeps the apostrophe in “I’m” at text size. */
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  @media (min-width: 20em) {
+    [data-opening="cap"] :is(.home-intro p.bio, article > header + p)::first-letter {
+      -webkit-initial-letter: 2;
+      initial-letter: 2;
+      margin-inline-end: .04em;
+    }
+  }
+}

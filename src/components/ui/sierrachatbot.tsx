@@ -32,6 +32,7 @@ interface Message {
   content: string;
   isUser: boolean;
   isStreaming?: boolean;
+  isError?: boolean;
   sensitive?: boolean;
   bookingRelated?: boolean;
   kind?: "text" | "booking-confirmation";
@@ -437,7 +438,7 @@ const SierraChatbot = ({ inlineView: InlineView, children }: SierraProps) => {
         ? error.message
         : "I'm having trouble connecting right now. Please try again later.";
       setMessages((prev) => prev.map((item) => item.id === assistantMessage.id
-        ? { ...item, content: errorMessage, isStreaming: false }
+        ? { ...item, content: errorMessage, isStreaming: false, isError: true }
         : item));
     } finally {
       requestLockRef.current = false;

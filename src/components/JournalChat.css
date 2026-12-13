@@ -15,9 +15,9 @@
   box-sizing: border-box;
   height: 3rem;
   padding: 0 1.2rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--input-border);
   border-radius: 99rem;
-  background: transparent;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
@@ -113,11 +113,61 @@
   margin-top: .85em;
 }
 
-.journal-question {
+.journal-log [data-speaker="user"] { padding-inline-start: 1.5em; }
+[data-speaker="user"] {
   color: var(--muted);
   font-style: italic;
   text-align: right;
+}
+
+/* Only normal prose has a speaker mark. Keep the name available without the glyph. */
+[data-prose] { position: relative; }
+.speaker-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.speaker-mark {
+  position: absolute;
+  inset: 0 auto auto 0;
+  font-style: normal;
+  user-select: none;
+}
+[data-opening="stars"] [data-prose] {
+  margin-inline-start: .6em;
+  padding-inline-start: 1.35em;
+  border-inline-start: 1px dashed var(--rule);
+  text-align: left;
+}
+[data-opening="stars"] .speaker-mark {
+  left: -.65em;
+  width: 1.25em;
+  background: var(--paper);
+  text-align: center;
+}
+[data-opening="stars"] [data-speaker="user"] .speaker-mark::before { content: "✧"; }
+[data-opening="stars"] [data-speaker="assistant"] .speaker-mark::before { content: "✦"; }
+[data-opening="asterisk"] [data-speaker="assistant"][data-prose] {
   padding-inline-start: 1.5em;
+  line-height: 1.88;
+  background: repeating-linear-gradient(transparent 0 calc(1.88em - 1px), var(--faint) calc(1.88em - 1px) 1.88em);
+}
+[data-opening="asterisk"] [data-speaker="assistant"] .speaker-mark {
+  left: .15em;
+  transform: rotate(-14deg);
+}
+[data-opening="asterisk"] [data-speaker="assistant"] .speaker-mark::before { content: "✳"; }
+[data-opening="quote"] [data-speaker="assistant"][data-prose] { padding-inline-start: 1.7em; }
+[data-opening="quote"] [data-speaker="assistant"] .speaker-mark::before {
+  content: "“";
+  display: block;
+  margin-top: -.12em;
+  font-size: 3.5em;
+  line-height: 1;
+  color: var(--rule);
 }
 
 .journal-booking > div,
@@ -137,7 +187,8 @@
   white-space: normal;
   height: auto;
   min-height: 2.25rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--input-border);
+  background: var(--paper);
   border-radius: 1.5rem;
   padding: .3rem .8rem;
 }

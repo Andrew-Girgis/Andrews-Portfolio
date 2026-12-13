@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/editorial.css";
 import { chatDemo } from "../config/chatDemo";
 import ChatDemo from "../components/ChatDemo";
 import JournalChat from "../components/JournalChat";
@@ -15,9 +16,9 @@ const bio = "I’m a curious person with a background in economics and a passion
   </header>
   <div class="home-intro">
     {chatDemo ? (
-      <ChatDemo client:load><p class="bio">{bio}</p></ChatDemo>
+      <ChatDemo client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p></ChatDemo>
     ) : (
-      <JournalChat client:load><p class="bio">{bio}</p></JournalChat>
+      <JournalChat client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p></JournalChat>
     )}
     <SummaryActions />
   </div>

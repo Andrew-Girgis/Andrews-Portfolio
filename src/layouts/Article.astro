@@ -1,6 +1,7 @@
 ---
 import type { MarkdownLayoutProps } from "astro";
 import BaseLayout from "./BaseLayout.astro";
+import "../styles/editorial.css";
 type Props = MarkdownLayoutProps<{
   title: string; description: string; date: string; credit?: string; figure?: "calliope" | "hermes" | "daedalus" | "athena";
 }>;

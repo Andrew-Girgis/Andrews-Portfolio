@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function JournalInput({ inputRef, placeholder, value, onChange, onEscape, readOnly, booking }: Props) {
-  const [leaving, setLeaving] = useState("");
+  const [leaving, setLeaving] = useState<{ text: string; flakes: boolean } | null>(null);
 
   return (
     <>
@@ -30,12 +30,12 @@ export default function JournalInput({ inputRef, placeholder, value, onChange, o
         data-booking={booking}
         onFocus={event => {
           if (!booking && !event.currentTarget.value && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            setLeaving(placeholder);
+            setLeaving({ text: placeholder, flakes: document.documentElement.dataset.exit === "flakes" });
           }
         }}
-        onBlur={() => setLeaving("")}
+        onBlur={() => setLeaving(null)}
         onChange={event => {
-          setLeaving("");
+          setLeaving(null);
           onChange(event.target.value);
         }}
         onKeyDown={event => {
@@ -46,13 +46,12 @@ export default function JournalInput({ inputRef, placeholder, value, onChange, o
           if (!event.repeat && !readOnly) event.currentTarget.form?.requestSubmit();
         }}
       />
-      {leaving === placeholder && !value && (
+      {leaving?.text === placeholder && !value && !booking && (
         <span className="prompt-exit" aria-hidden="true" onAnimationEnd={event => {
-          if (event.target === event.currentTarget) setLeaving("");
+          if (event.target === event.currentTarget) setLeaving(null);
         }}>
-          {Array.from(leaving, (letter, i) => (
+          {!leaving.flakes ? leaving.text : Array.from(leaving.text, (letter, i) => (
             <span key={i} style={{
-              "--order": i,
               "--drift": `${(i * 17) % 29 - 14}px`,
               "--lift": `${30 + (i * 19) % 38}px`,
               "--delay": `${(i * 43) % 145}ms`,

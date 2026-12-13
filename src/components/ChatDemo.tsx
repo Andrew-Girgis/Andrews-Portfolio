@@ -117,12 +117,19 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
             const streaming = turn === latest && busy;
             return (
               <div className="demo-turn" key={i}>
-                <p className="demo-question" aria-label="You">{turn.question}</p>
-                <div className="demo-answer" aria-label="Sierra">
+                <p data-speaker="user" data-prose="true">
+                  <span className="speaker-name">You: </span>
+                  <span className="speaker-mark" aria-hidden="true" />
+                  {turn.question}
+                </p>
+                <div className="demo-answer">
                   {streaming && !visible ? (
                     <ReplyLoader delay={turn.delay} />
                   ) : (
-                    <p>{turn.words.slice(0, streaming ? visible : undefined).join(" ")}
+                    <p data-speaker="assistant" data-prose="true">
+                      <span className="speaker-name">Sierra: </span>
+                      <span className="speaker-mark" aria-hidden="true" />
+                      {turn.words.slice(0, streaming ? visible : undefined).join(" ")}
                       {streaming && <span className="demo-caret" aria-hidden="true" />}
                     </p>
                   )}

@@ -3,11 +3,12 @@ import "../styles/journal.css";
 import { chatDemo } from "../config/chatDemo";
 import Margins from "../components/Margins.astro";
 import Editions from "../components/Editions.astro";
+import { traitsForFigure, type Figure } from "../data/editions";
 
 interface Props {
   title?: string;
   description?: string;
-  figure?: "icarus" | "prometheus" | "athena" | "odysseus" | "sisyphus" | "daedalus" | "hermes" | "calliope";
+  figure?: Figure;
   wide?: boolean;
 }
 
@@ -17,13 +18,15 @@ const {
   figure = "icarus",
   wide = false,
 } = Astro.props;
+const traits = traitsForFigure(figure);
+const defaults = Object.fromEntries(Object.entries(traits[0]).map(([key, value]) => [`data-${key}`, value]));
 const url = new URL(Astro.url.pathname, Astro.site);
 const pages = [["Home", "/"], ["Writing", "/writing/"], ["Projects", "/projects/"], ["Connect", "/connect/"]];
 const active = (href: string) => href === "/" ? url.pathname === "/" : (url.pathname + "/").startsWith(href);
 ---
 
 <!doctype html>
-<html lang="en-CA" data-edition="ink" data-mode="light">
+<html lang="en-CA" {...defaults} data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,7 +42,7 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://girg.is/og-image.svg" />
     {figure === "sisyphus" && <meta name="robots" content="noindex" />}
-    <Editions bootstrap />
+    <Editions bootstrap={traits} />
     {import.meta.env.PROD && !chatDemo && (
       <>
         <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-3W5LHYR5GK"></script>
@@ -54,7 +57,7 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
     )}
   </head>
   <body>
-    <Margins figure={figure} />
+    <Margins {figure} {traits} />
     <Editions />
     <main class:list={["page", {wide}]}><slot /></main>
     <nav aria-label="Main">

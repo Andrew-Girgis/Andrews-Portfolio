@@ -46,17 +46,13 @@ const providers = [
           <path class="check-ring" pathLength="1" d="M22 5C12-1 1 8 3 18s14 13 21 5q4-4 2-11M7 7Q10 2 17 3" />
           <path class="check-tick" pathLength="1" d="M5 15q4 4 7 8Q19 10 27 4" />
           <path class="check-pen" d="M1 16Q7 10 12 21Q22 4 30 3Q21 8 12 27Q7 13 1 16" />
-          <path class="check-stars" d="M5 10Q5 15 10 15Q5 15 5 20Q5 15 0 15Q5 15 5 10M26 0Q26 4 30 4Q26 4 26 8Q26 4 22 4Q26 4 26 0" />
-          <circle class="check-stars" cx="12" cy="23" r="2.35" />
         </svg>
-        <span>Prompt</span>
-        <span class="gemini-only">copied <span class="ink-dash">—</span> paste it into</span>
-        <span class="ink-word"><span>copied</span>
-          <svg viewBox="0 0 65 8" aria-hidden="true"><path pathLength="1" d="M2 6Q29 0 63 3Q35 3 20 6" /></svg>
+        <span class="copy-message">
+          Prompt <span class="gemini-only">copied <span class="ink-dash">—</span> paste it into </span><span class="ink-word">
+            <span>copied</span>
+            <svg viewBox="0 0 65 8" aria-hidden="true"><path pathLength="1" d="M2 6Q29 0 63 3Q35 3 20 6" /></svg>
+          </span>
         </span>
-        <svg class="copy-loop" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
-          <path pathLength="1" d="M140 5C96 -2 2 6 2 22C2 44 198 42 198 18C198 4 122 -2 53 7" />
-        </svg>
       </span>
     </a>
   </div>
@@ -81,8 +77,11 @@ const providers = [
   const underlined = note.querySelector("span.ink-word > span")!;
   let timeout: number;
   let pending = false;
-  // Load the small, local handwriting font before the first confirmation.
-  void document.fonts.load('1em "Journal Hand"').catch(() => {});
+  // A late font can affect the next notice, but never resize an open one.
+  let handReady = false;
+  void document.fonts.load('1em "Journal Hand"').then(faces => {
+    handReady = faces.some(face => face.status === "loaded");
+  }).catch(() => {});
 
   function resetNotice() {
     window.clearTimeout(timeout);
@@ -104,9 +103,11 @@ const providers = [
       note.removeAttribute("href");
       note.tabIndex = -1;
     }
+    note.toggleAttribute("data-hand", handReady);
     note.hidden = false;
     icons.inert = true;
     if (keyboard) note.focus({ preventScroll: true });
+    note.scrollIntoView({ block: "nearest", inline: "nearest" });
     timeout = window.setTimeout(forGemini ? openGemini : resetNotice, noticeDuration);
   }
 

@@ -1,17 +1,19 @@
 .home-intro {
   --summary-height: 3.3rem;
   position: relative;
+  container-type: inline-size;
 }
 .home-intro .bio { margin-top: calc(var(--summary-height) + .7rem); }
 .home-intro .demo-resume { top: calc(3rem + var(--summary-height)); }
 .summary-actions {
   position: absolute;
   inset: 3.25rem 0 auto;
+  height: var(--summary-height);
   display: grid;
   grid-template-areas: "label icons";
   grid-template-columns: max-content max-content;
   align-items: center;
-  justify-content: center;
+  place-content: center;
   color: var(--muted);
   gap: .45rem;
   line-height: 1;
@@ -36,7 +38,6 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  isolation: isolate;
   -webkit-tap-highlight-color: transparent;
 }
 .summary-icons > :is(a, button):focus-visible { outline-offset: -3px; }
@@ -50,9 +51,9 @@
   height: 1.05rem;
   border-left: 1px solid var(--rule);
 }
-/* Manuscript • hairlines and a small italic caption */
-[data-edition=ink] .summary-actions::before,
-[data-edition=ink] .summary-actions::after {
+
+[data-summary=ink] .summary-actions::before,
+[data-summary=ink] .summary-actions::after {
   content: "";
   width: min(2vw, 1.6rem);
   height: 1px;
@@ -60,85 +61,11 @@
   position: absolute;
   left: .35rem;
 }
-[data-edition=ink] .summary-actions::after { left: auto; right: .35rem; }
-[data-edition=ink] .summary-label { letter-spacing: .015em; }
+[data-summary=ink] .summary-actions::after { left: auto; right: .35rem; }
+[data-summary=ink] .summary-label { letter-spacing: .015em; }
 
-/* Red chalk • a double stroke under the note */
-[data-edition=chalk] .summary-label { font-size: 1.05rem; transform: rotate(-3deg); }
-[data-edition=chalk] .summary-label::after {
-  content: "";
-  position: absolute;
-  inset: auto -3% -.35rem;
-  height: 5px;
-  background: color-mix(in srgb, var(--ink) 42%, #cc552d);
-  clip-path: polygon(0 45%,92% 0,100% 23%,28% 53%,90% 79%,20% 100%,33% 72%,2% 71%);
-}
-[data-edition=chalk] .summary-icons > :is(a, button):nth-child(odd) svg { transform: rotate(-5deg); }
-
-/* Star atlas • pinpoints on an orbital arc */
-[data-edition=atlas] .summary-label { font-size: .82rem; }
-[data-edition=atlas] .summary-icons > :is(a, button):not(:first-child,:last-child)::before {
-  content: "✦";
-  position: absolute;
-  left: -3px;
-  font-size: .47rem;
-  color: var(--rule);
-}
-[data-edition=atlas] .summary-icons > :is(a, button):nth-child(2),
-[data-edition=atlas] .summary-icons > :is(a, button):nth-child(3) { top: -3px; }
-
-/* Ink wash • irregular pools of diluted ink */
-:is([data-edition=wash],[data-edition=contour],[data-edition=marker]) .summary-icons > :is(a, button)::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  z-index: -1;
-}
-[data-edition=wash] .summary-icons > :is(a, button)::after {
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  border-radius: 44% 58% 37% 63% / 56% 42% 61% 39%;
-}
-[data-edition=wash] .summary-icons > :is(a, button):nth-child(even)::after { transform: rotate(95deg); }
-
-/* Woodcut • double rules and small capitals */
-[data-edition=woodcut] .summary-label {
-  border-block: 3px double var(--rule);
-  padding: .24em 0;
-  font-size: .86rem;
-  font-style: normal;
-  font-variant: small-caps;
-  letter-spacing: .04em;
-}
-[data-edition=woodcut] .summary-icons > :is(a, button) { color: var(--ink); }
-
-/* Contour • uneven pencil loops */
-[data-edition=contour] .summary-label { font-size: 1rem; }
-[data-edition=contour] .summary-icons > :is(a, button)::after {
-  border: 1px solid var(--rule);
-  border-radius: 52% 48% 45% 55% / 57% 53% 47% 43%;
-  transform: rotate(16deg);
-}
-[data-edition=contour] .summary-icons > :is(a, button):nth-child(even)::after { transform: rotate(-83deg); }
-[data-edition=contour] .summary-icons svg { width: 1.06rem; height: 1.06rem; }
-
-/* Charcoal • pale marks on a soft strip of graphite */
-[data-edition=charcoal] .summary-icons { position: relative; isolation: isolate; color: var(--paper); }
-[data-edition=charcoal] .summary-icons::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 5px 0;
-  background: var(--ink);
-  border-radius: 1.25em .75em 1em .85em / .7em 1.25em .9em 1.1em;
-  filter: blur(.55px);
-}
-[data-edition=charcoal] .summary-icons > :is(a, button):is(:hover,:focus-visible) { color: var(--paper); }
-[data-edition=charcoal] .summary-icons > :is(a, button):focus-visible { outline: 1px dashed var(--paper); outline-offset: -7px; }
-[data-edition=charcoal] .summary-copy::before { border-color: var(--paper); opacity: .5; }
-
-/* Fineliner • a hand-drawn arrow leads into the row */
-[data-edition=fineliner] .summary-label { padding-right: 1.6rem; }
-[data-edition=fineliner] .summary-label::after {
+[data-summary=fineliner] .summary-label { padding-right: 1.6rem; }
+[data-summary=fineliner] .summary-label::after {
   content: "";
   position: absolute;
   right: -.1rem;
@@ -148,17 +75,7 @@
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M1 4Q8 13 20 6M14 4l6 2-4 5' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-[data-edition=fineliner] .summary-copy::before { transform: rotate(12deg); }
-
-/* Marker • the same thick pen used for the speech bubbles */
-[data-edition=marker] .summary-label { font-size: .84rem; }
-[data-edition=marker] .summary-icons > :is(a, button)::after {
-  border: 1.7px solid var(--ink);
-  border-radius: 43% 48% 39% 16% / 46% 39% 41% 20%;
-  transform: rotate(-4deg);
-}
-[data-edition=marker] .summary-icons > :is(a, button):nth-child(even)::after { transform: scaleX(-1) rotate(-4deg); }
-[data-edition=marker] .summary-icons svg { width: 1.05rem; height: 1.05rem; color: var(--ink); }
+[data-summary=fineliner] .summary-copy::before { transform: rotate(12deg); }
 
 .summary-note {
   width: min(26rem, 100% - 2rem);
@@ -181,36 +98,24 @@
   width: 100%;
   margin-block: 1em .65em;
   height: min(29svh,12rem);
-  background: transparent;
+  background: var(--paper);
   color: inherit;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--input-border);
   padding: .75em;
   font: inherit;
   font-size: 1rem;
   resize: vertical;
 }
-@media (max-width: 470px) {
-  [data-edition=ink] .summary-actions::before, [data-edition=ink] .summary-actions::after { display: none; }
-}
-@media (max-width: 410px) {
-  .home-intro { --summary-height: 4.75rem; }
-  [data-edition=woodcut] .home-intro { --summary-height: 5.25rem; }
-  [data-edition=chalk] .summary-label { transform: none; }
-  .summary-actions { grid-template-areas: "label" "icons"; grid-template-columns: auto; justify-items: center; gap: .05rem; top: 3.85rem; }
-  [data-edition=fineliner] .summary-label { padding-right: 0; }
-  [data-edition=fineliner] .summary-label::after { right: -1.45rem; transform: rotate(35deg); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .summary-actions { transition: opacity .3s .27s, visibility 0s .27s; }
-  .home-intro:has(.demo[data-active=true],.journal-chat[data-open=true]) .summary-actions { transition: opacity .12s, visibility 0s .12s; }
-  .summary-note[open] { animation: open-note .24s ease-out; }
-  @keyframes open-note { from { opacity: 0; transform: translateY(.5rem); } }
-  .summary-icons svg { transition: transform .2s ease; }
-  .summary-icons > :is(a, button):is(:hover,:focus-visible) svg { transform: translateY(-2px) scale(1.1); }
-  .summary-icons > :is(a, button):active svg { transform: scale(.93); }
+
+/* Reserve the same space for the controls and the confirmation at any text size. */
+@container (max-width: calc(220px + 9rem)) {
+  .home-intro :is(.journal-chat, .summary-actions) { --summary-height: 4.75rem; }
+  .summary-actions { grid-template-areas: "label" "icons"; grid-template-columns: auto; justify-items: center; gap: .05rem; }
+  [data-summary=ink] .summary-actions::before, [data-summary=ink] .summary-actions::after { display: none; }
+  [data-summary=fineliner] .summary-label { padding-right: 0; }
+  [data-summary=fineliner] .summary-label::after { right: -1.45rem; transform: rotate(35deg); }
 }
 
-/* Use the original portfolio handwriting for the note in the summary margin. */
 @font-face {
   font-family: "Journal Hand";
   src: url("/fonts/handwriting.woff2") format("woff2");
@@ -230,20 +135,21 @@
   justify-content: center;
   min-height: 44px;
   height: 100%;
+  scroll-margin-block-end: min(7rem, 30svh);
   color: var(--ink);
   text-decoration: none;
   pointer-events: auto;
 }
 .copy-feedback a:not([href]) .gemini-only { display: none; }
 .copy-inscription {
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: .27em;
-  white-space: nowrap;
-  font: italic 1.05rem/1.15 var(--font), Georgia, serif;
+  max-width: 100%;
+  text-align: center;
+  font: italic 1rem/1.25 var(--font), Georgia, serif;
 }
+.copy-message { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
 .copy-inscription svg {
   fill: none;
   stroke: currentColor;
@@ -252,162 +158,49 @@
   stroke-width: 1.5;
 }
 .ink-check { width: 1.3em; flex: none; margin-right: .1em; overflow: visible; }
-.check-tick { stroke-width: 2.5; }
-.check-pen, .check-ring, .check-stars, .copy-loop, .ink-word svg { display: none; }
-.ink-word { position: relative; }
+.check-pen, .check-ring, .ink-word svg { display: none; }
+.ink-word { position: relative; display: inline-block; }
 .ink-word svg { position: absolute; width: 110%; left: -4%; top: 95%; }
 
-/* Manuscript — a tapered pen stroke between the existing hairlines. */
-[data-edition=ink] .copy-inscription { --arrival: translateY(.28em); letter-spacing: .015em; }
-[data-edition=ink] .check-tick { display: none; }
-[data-edition=ink] .check-pen {
-  display: block;
-  fill: currentColor;
-  stroke: none;
-}
+[data-summary=ink] .copy-inscription { --arrival: translateY(.28em); letter-spacing: .015em; }
+[data-summary=ink] .check-tick { display: none; }
+[data-summary=ink] .check-pen { display: block; fill: currentColor; stroke: none; }
 
-/* Red chalk — a second, offset rub of red chalk. */
-[data-edition=chalk] .copy-inscription {
-  --arrival: translateX(-.65em) rotate(-4deg);
-  font-size: 1.23rem;
-  transform: rotate(-2deg);
-}
-[data-edition=chalk] :is(.ink-check, .ink-word svg) {
-  color: color-mix(in srgb, var(--ink) 38%, #cc552d);
-  filter: drop-shadow(1.5px 1.5px 0 currentColor);
-}
-[data-edition=chalk] .ink-word svg { display: block; }
-
-/* Star atlas — join the stars of a tiny constellation. */
-[data-edition=atlas] .copy-inscription { --arrival: scale(.94); letter-spacing: .025em; }
-[data-edition=atlas] .check-stars { display: block; fill: currentColor; stroke-width: 1; }
-[data-edition=atlas] .check-tick { stroke-width: 1.2; }
-[data-edition=atlas] .copy-inscription::after {
-  content: "✦";
-  font: .85em/1 Georgia, serif;
-  text-shadow: .5em -.55em 0 var(--rule);
-  margin-left: .25em;
-}
-
-/* Ink wash — overlapping pools behind the words. */
-[data-edition=wash] .copy-inscription { --arrival: scaleX(.83); font-size: .98rem; }
-[data-edition=wash] .copy-inscription::before,
-[data-edition=wash] .copy-inscription::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -.45em -.9em;
-  border-radius: 44% 56% 37% 63% / 56% 42% 61% 39%;
-  background: currentColor;
-  opacity: .09;
-}
-[data-edition=wash] .copy-inscription::after { transform: rotate(-2deg) scale(.95,1.08); opacity: .06; }
-[data-edition=wash] .check-ring { display: block; stroke-width: 3; opacity: .42; }
-
-/* Woodcut — a printer's stamp. */
-[data-edition=woodcut] .copy-inscription {
-  --arrival: scale(1.17) rotate(2deg);
-  border-block: 3px double var(--rule);
-  font-style: normal;
-  font-variant: small-caps;
-  letter-spacing: .04em;
-  padding: .24em .38em;
-}
-[data-edition=woodcut] .check-tick { stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; }
-
-/* Contour — one unbroken pencil loop. */
-[data-edition=contour] .copy-inscription { font-size: 1.25rem; }
-[data-edition=contour] .ink-check { width: .89em; }
-[data-edition=contour] .check-tick { stroke-width: 1.6; }
-[data-edition=contour] .copy-loop {
-  display: block;
-  position: absolute;
-  width: 118%;
-  height: 185%;
-  left: -9%;
-  top: -42.5%;
-  stroke: var(--muted);
-  stroke-width: 1;
-  transform: rotate(-1deg);
-}
-
-/* Charcoal — cut the letters out of a soft graphite streak. */
-[data-edition=charcoal] .copy-inscription { --arrival: translateX(.4em); color: var(--paper); font-size: 1.15rem; }
-[data-edition=charcoal] .copy-inscription::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -.31em -.92em;
-  background: var(--ink);
-  clip-path: polygon(0 15%,7% 4%,42% 6%,95% 0,99% 11%,98% 16%,100% 23%,98% 77%,99% 88%,90% 96%,25% 93%,4% 100%,1% 88%,2% 80%,0 74%,1% 40%);
-  filter: blur(.65px);
-}
-
-/* Fineliner — Andrew's handwriting with a circled tick and fine underline. */
-:is([data-edition=fineliner], [data-edition=marker]) .copy-inscription {
+[data-summary=fineliner] .check-ring { display: block; stroke-width: 1.1; opacity: .75; }
+[data-summary=fineliner] .check-tick { stroke-width: 2.2; }
+[data-summary=fineliner] .ink-word svg { display: block; }
+[data-summary=fineliner] [data-hand] .copy-inscription {
   --arrival: translateY(3px) rotate(-2deg);
   gap: .42rem;
-  font: clamp(2.4rem, 12.5vw, 3.5rem)/.72 "Journal Hand", cursive;
+  font: min(3.5rem, 14cqi)/.72 "Journal Hand", cursive;
   letter-spacing: -.06em;
   word-spacing: -.04em;
   padding-bottom: .12em;
   transform: rotate(-1.1deg);
 }
-:is([data-edition=fineliner], [data-edition=marker]) .ink-check { width: .47em; margin-right: .07em; }
-:is([data-edition=fineliner], [data-edition=marker]) .ink-dash {
+[data-summary=fineliner] [data-hand] .ink-check { width: .47em; margin-right: .07em; }
+[data-summary=fineliner] [data-hand] .ink-dash {
   display: inline-block;
   font: .33em/1 Georgia, serif;
   letter-spacing: normal;
   transform: translateY(-.3em) rotate(-4deg);
 }
-[data-edition=fineliner] .check-ring { display: block; stroke-width: 1.1; opacity: .75; }
-[data-edition=fineliner] .check-tick { stroke-width: 2.2; }
-[data-edition=fineliner] .ink-word svg { display: block; top: calc(50% + .252em); }
+[data-summary=fineliner] [data-hand] .ink-word svg { top: calc(50% + .252em); }
 
-/* Marker — heavy pen and a speech bubble like the chat balloons. */
-[data-edition=marker] .copy-inscription {
-  --arrival: scale(.82) rotate(3deg);
-  --ease: cubic-bezier(.25,1.65,.45,1);
-  font-size: clamp(2.1rem, 11.4vw, 2.85rem);
-  -webkit-text-stroke: .018em;
-  transform: translateY(-1px) rotate(.65deg);
-}
-[data-edition=marker] .check-tick { stroke-width: 5; }
-[data-edition=marker] .copy-inscription::before {
-  content: "";
-  position: absolute;
-  inset: 0 -.32em .02em;
-  border: 2.5px solid;
-  border-radius: 1em .72em .91em .75em / .55em .62em .52em .58em;
-}
-[data-edition=marker] .copy-inscription::after {
-  content: "";
-  position: absolute;
-  bottom: -.06em;
-  left: .42em;
-  width: .2em;
-  height: .18em;
-  background: var(--paper);
-  border: solid currentColor;
-  border-width: 0 0 2.5px 2.5px;
-  transform: skewX(-30deg) rotate(-25deg);
-}
-@media (max-width: 410px) {
-  .copy-feedback a[href] .copy-inscription { font-size: 4.1vw; }
-  :is([data-edition=contour],[data-edition=chalk],[data-edition=charcoal]) .copy-feedback a[href] .copy-inscription { font-size: 4.7vw; }
-  [data-edition=fineliner] .copy-feedback a[href] .copy-inscription { font-size: 12.5vw; }
-  [data-edition=marker] .copy-feedback a[href] .copy-inscription { font-size: 11.4vw; }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .copy-inscription { animation: jot .24s var(--ease, ease-out) both; }
+  .summary-actions { transition: opacity .3s .27s, visibility 0s .27s; }
+  .home-intro:has(.demo[data-active=true],.journal-chat[data-open=true]) .summary-actions { transition: opacity .12s, visibility 0s .12s; }
+  .summary-note[open] { animation: open-note .24s ease-out; }
+  @keyframes open-note { from { opacity: 0; transform: translateY(.5rem); } }
+  .summary-icons svg { transition: transform .2s ease; }
+  .summary-icons > :is(a, button):is(:hover,:focus-visible) svg { transform: translateY(-2px) scale(1.1); }
+  .summary-icons > :is(a, button):active svg { transform: scale(.93); }
+  .copy-inscription { animation: jot .24s ease-out both; }
   .copy-inscription path[pathLength] { stroke-dasharray: 1; animation: check-off .22s ease-out both; }
   .copy-inscription .check-tick { animation-delay: .1s; }
   .copy-inscription .ink-word path { animation-delay: .3s; }
-  .copy-inscription .copy-loop path { animation-duration: .5s; }
-  [data-edition=atlas] .check-stars { animation: twinkle .55s ease-out; transform-origin: center; }
-  [data-edition=wash] .copy-inscription::before, [data-edition=charcoal] .copy-inscription::before { animation: spread .35s ease-out; }
+  [data-summary=fineliner] .ink-check { animation: summary-twinkle .55s ease-out; }
   @keyframes jot { from { opacity: 0; transform: var(--arrival, translateY(2px)); } }
   @keyframes check-off { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes twinkle { 50% { transform: scale(1.18); } }
-  @keyframes spread { from { transform: scaleX(.78); filter: blur(4px); } }
+  @keyframes summary-twinkle { 50% { transform: scale(1.18); } }
 }
