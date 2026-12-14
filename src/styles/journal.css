@@ -117,6 +117,21 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   left: 2.6vw; bottom: 8%; opacity: .55;
   transform: rotate(-12deg);
 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-plate-until] .plate { visibility: hidden; }
+}
+/* The original boxes retain their mirror, tilt, blend and dark filter.
+   Swap the centred WebP and its decoded video in the same paint. */
+.margins [data-videos] > video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: #fff;
+  visibility: hidden;
+}
+.margins [data-playing] { background-image: none; }
+.margins [data-playing] > video { visibility: visible; }
 .solar {
   width: calc(var(--art-width) * .42);
   top: calc(48% - var(--art-width) * .83);
@@ -158,7 +173,7 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   position: fixed;
   z-index: 4;
   inset: var(--tools-top) var(--gutter) auto;
-  display: flex; justify-content: space-between;
+  display: flex; align-items: center;
   container: switcher / inline-size;
   pointer-events: none;
   font-size: .94rem;
@@ -166,14 +181,22 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   color: var(--muted);
 }
 .tools > * { pointer-events: auto; }
+.editions { margin-inline-end: auto; }
 .editions, .tools button { display: flex; align-items: center; }
 .tools button {
   justify-content: center;
   min-width: 44px; min-height: var(--target-height);
   background: var(--paper);
 }
-/* Let the paper grain show through around the sun and moon. */
-.tools .mode { background: transparent; }
+/* Let the paper grain show through both icons. */
+.tools :is(.mode, .replay) { background: transparent; }
+.tools .replay[hidden] { display: none; }
+.tools .replay { flex: 0 0 44px; height: 44px; min-height: 44px; }
+.tools .replay svg { width: 1.35rem; }
+/* On short landscape screens the sun sits directly under the right controls. */
+@media (min-width: 861px) and (max-height: 420px), (min-width: 861px) and (min-aspect-ratio: 4/1) {
+  .editions:has(+ .replay:not([hidden])) { margin-inline-end: .5em; }
+}
 .tools button:focus-visible, #proofs [data-proof]:focus {
   outline: 2px solid var(--ink); outline-offset: -3px;
 }
@@ -185,6 +208,14 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
 .picker { width: 9.5em; font-style: italic; gap: .25em; padding-inline: .3em; white-space: nowrap; }
 .picker-count { font-variant-numeric: tabular-nums; }
 .picker svg { width: .8em; }
+/* Keep the edition name at 320px. The optional fourth target replaces the chevron. */
+@container switcher (width < calc(176px + 10em)) {
+  .editions:has(+ .replay:not([hidden])) .picker {
+    width: min(9.5em, 100cqi - 176px);
+    padding-inline: 0;
+  }
+  .editions:has(+ .replay:not([hidden])) .picker svg { display: none; }
+}
 /* Reserve three 44px targets beside the picker. Scale the label budget with the text. */
 @container switcher (width < calc(132px + 10em)) {
   .picker { width: 3.6em; }
@@ -265,6 +296,10 @@ nav a:is([aria-current],:hover)::after { transform: scaleX(1); }
   .page:not(:has(.journal-chat)) header { margin-bottom: 3.5rem; }
   .bio { line-height: 1.72; margin-top: 1.25rem; }
   nav { gap: 5vw; font-size: min(4.35vw,.95em); }
+}
+@media (max-width: 380px) {
+  /* Keep the full 44px hit area above the sun, which starts at 3rem. */
+  .margins:has(.solar) ~ .tools { --tools-top: clamp(0px, 3rem - var(--target-height) - 2px, var(--gutter)); }
 }
 @media (max-width: 360px) {
   h1 { font-size: 1.48em; }

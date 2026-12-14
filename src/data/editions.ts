@@ -21,7 +21,7 @@ export const editions = [
 
 // Only ink and fineliner have drawings for all eight figures.
 export function traitsForFigure(figure: Figure): EditionTraits[] {
-  const fullRange = ["icarus", "odysseus", "athena", "prometheus"].includes(figure);
+  const fullRange = ["icarus", "odysseus", "athena", "prometheus", "sisyphus"].includes(figure);
   return editions.map(({ label, art, ...traits }) => ({
     ...traits,
     art: fullRange || art === "fineliner" ? art : "ink",

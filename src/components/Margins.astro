@@ -1,13 +1,32 @@
 ---
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import type { EditionTraits, Figure } from "../data/editions";
 interface Props { figure: Figure; traits: EditionTraits[] }
 const { figure, traits } = Astro.props;
 const diagram = ({
-  icarus: "sphere", odysseus: "moon", athena: "orbit", prometheus: "sun",
-} as Record<string,string>)[figure] || "orbit";
+  icarus: "sphere", odysseus: "moon", athena: "orbit", prometheus: "sun", sisyphus: "orbit",
+} as Record<string, string>)[figure] || "orbit";
 const doodle = diagram === "moon" || diagram === "sun" ? "moon" : "saturn";
 // Emit each resolved art set once, even when several editions share a plate.
 const artSets = [...new Set(traits.map(({ art }) => art))];
+const motionDir = resolve(process.cwd(), "public/sketches/motion");
+const motionUrl = (name: string) =>
+  existsSync(resolve(motionDir, `${name}.mp4`)) ? `/sketches/motion/${name}.mp4` : undefined;
+
+const plateVideos: Record<string, string> = {};
+for (const art of artSets) {
+  const url = motionUrl(`${figure}-${art}`);
+  if (url) plateVideos[art] = url;
+}
+const plateArts = Object.keys(plateVideos);
+
+const diagramVideos: Record<string, string> = {};
+const skyVideo = motionUrl(diagram);
+if (skyVideo) diagramVideos.sky = skyVideo;
+const finelinerVideo = motionUrl(`fineliner-${doodle}`);
+if (finelinerVideo) diagramVideos.fineliner = finelinerVideo;
+
 const drawings = artSets.map(art => {
   const folder = `/sketches/${art}`;
   const subject = `--subject:url("${folder}/${figure}.webp")`;
@@ -22,6 +41,16 @@ const stars = Array.from({ length: 86 }, (_, i) => {
 }).filter(({x,y}) => (x < 29 || x > 71 || y < 14 || y > 86) && (y > 10 || (x > 20 && x < 90)));
 ---
 <style is:inline set:html={drawings} />
+{plateArts.length > 0 && (
+  <script is:inline define:vars={{ plateArts }}>
+    // Arm before parsing the figure. Reveal the still even if the player fails to load.
+    if (plateArts.includes(document.documentElement.dataset.art || "") && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      const until = performance.now() + 350;
+      document.documentElement.dataset.plateUntil = String(until);
+      setTimeout(() => delete document.documentElement.dataset.plateUntil, 350);
+    }
+  </script>
+)}
 <div class="margins" aria-hidden="true">
   <svg class="stars" width="100%" height="100%">
     <defs>
@@ -32,7 +61,10 @@ const stars = Array.from({ length: 86 }, (_, i) => {
       <circle cx={x + "%"} cy={y + "%"} r={size/2} />
     )}
   </svg>
-  <div class="plate" data-figure={figure}></div>
-  <div class="diagram" style={`--sky:url('/sketches/sky/${diagram}.webp')`}></div>
+  <div class="plate" data-figure={figure}
+    data-videos={plateArts.length ? JSON.stringify(plateVideos) : undefined}></div>
+  <div class="diagram" data-diagram={diagram} data-doodle={doodle} style={`--sky:url('/sketches/sky/${diagram}.webp')`}
+    data-videos={Object.keys(diagramVideos).length ? JSON.stringify(diagramVideos) : undefined}></div>
   {figure === "icarus" && <img class="solar" alt="" src="/sketches/sky/sun.webp" />}
 </div>
+<script src="../lib/diagram-video.ts"></script>
