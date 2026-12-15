@@ -22,6 +22,7 @@ MOVIE = ROOT / "public/sketches/motion/sphere.mp4"
 PROOFS = Path("/tmp/armillary-qa")
 PROOFS.mkdir(exist_ok=True)
 N, SIZE, LAST = 627, 640, 66
+REGISTER, SETTLE = 48, 55  # Last full 3D frame, then first fully registered impression.
 TAU = 2 * pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -139,6 +140,15 @@ def repeat(d, pitch):
     return (d + pitch / 2) % pitch - pitch / 2
 
 
+def sample(plate, x, y):
+    """Bilinear lookup in pixel-centre coordinates."""
+    i, j = x.astype(int), y.astype(int)
+    u, v = x - i, y - j
+    top = plate[j, i] * (1 - u) + plate[j, i + 1] * u
+    bottom = plate[j + 1, i] * (1 - u) + plate[j + 1, i + 1] * u
+    return top * (1 - v) + bottom * v
+
+
 def scale_strip(length, width, count, seed, reverse=False):
     """Unroll a cylinder in plate coordinates. Every division has its own burr."""
     rng = np.random.default_rng(seed)
@@ -198,7 +208,18 @@ def scale_strip(length, width, count, seed, reverse=False):
     bite(pen(dx - 2.2, 0.28) * (np.abs(y - width * 0.51) < 1.4), 0.6 * burr)
     bite(pen(edge, 0.82 + 0.21 * np.sin(0.19 * x)), 0.84 * burr)
     bite(pen(y - width + 0.46, 0.67), 0.49)
-    return np.clip(1 - black, 0.025, 1)
+    cuts = np.clip(1 - black, 0.025, 1)
+    if seed == EQUATOR and not reverse:
+        # Unroll the actual divisions onto the moving face. Keep the workshop
+        # cuts behind the pivot, at the grazing ends and on the hidden half.
+        t = TAU * u[0]
+        cx, cy = equator_xy(t)
+        exposed = np.minimum.reduce([cx - 114, 520 - cx, np.abs(cx - 397) - 18])
+        weight = np.clip(exposed / 6, 0, 1) * (t < pi)
+        across = (np.arange(len(y))[:, None] + 0.5) / len(y) * 2 - 1
+        plate = sample(original, cx - 0.29 * across - 0.5, cy + 11.15 * across - 0.5)
+        cuts += weight * (plate - cuts)
+    return cuts
 
 
 def strip(name, centre, across, width, radius, divisions, seed, arc=TAU):
@@ -345,11 +366,16 @@ fixed_plate()
 
 # The plate is not a perfect projection. Preserve its measured eccentricities
 # while giving each band a physical depth and an independent mechanical axis.
+def equator_xy(t):
+    c, s = np.cos(t), np.sin(t)
+    # The hand-drawn front rule drops at the globe and rises at both ends.
+    correction = (0.85 - 2.35 * c**2) * np.clip(3 * s, 0, 1)
+    drop = np.where(s > 0, 2.1, -1.28) * np.sin(2 * t) + correction
+    return 308.5 + 227 * c, 280.8 - 6 * c + 44.4 * s - 4.7 * c**6 + drop
+
+
 def equator_centre(t):
-    drop = 0.3 + (2.1 if sin(t) > 0 else -1.28) * sin(2 * t)
-    return xyz(
-        308.5 + 227 * cos(t), 280.5 - 6 * cos(t) + 44.4 * sin(t) - 4.7 * cos(t) ** 6 + drop, 222.6 * sin(t)
-    )
+    return xyz(*equator_xy(t), 222.6 * sin(t))
 
 
 equator = strip(
@@ -458,8 +484,61 @@ def pose(frame):
     return brake
 
 
+def plate_travel():
+    """Project the last few pixels of travel onto the original copperplate."""
+    brake = pose(SETTLE)
+    travel = np.zeros((SIZE, SIZE, 2), dtype="f")
+    row, col = np.ogrid[:SIZE, :SIZE]
+    axle = np.interp(row, [85, 168, 255, 330, 385], [336, 318, 311, 312, 310])
+    pin = np.clip((np.abs(col - axle) - 6) / 15, 0, 1)
+    exposed = (row < 310) | ((row > 343) & (row < 369))
+    # Trace the three rules back to front. Feather across their edges, not
+    # across time: each tick keeps moving with its own band until it stops.
+    for obj, centre, arc, radius in [
+        (equator, equator_centre, (pi, TAU), 13),
+        (ecliptic, ecliptic_centre, (0, TAU), 13),
+        (equator, equator_centre, (0, pi), 12),
+        (colure, colure_centre, (0, pi), 15),
+    ]:
+        distance = np.full((SIZE, SIZE), np.inf, dtype="f")
+        velocity = np.zeros_like(travel)
+        feather = 15 if obj == colure else 6
+        reach = radius + feather + 1
+        for t in np.linspace(*arc, 900):
+            p = centre(t)
+            delta = (obj.matrix_world @ p - p) * (SIZE / N / brake)
+            x, y = SIZE / 2 - 0.5 + p.x * SIZE / N, SIZE / 2 - 0.5 - p.y * SIZE / N
+            box = np.s_[int(y) - reach : int(y) + reach + 1, int(x) - reach : int(x) + reach + 1]
+            j, i = np.ogrid[box]
+            d = np.hypot(i - x, j - y)
+            nearer = d < distance[box]
+            velocity[box][nearer] = delta.x, -delta.y
+            distance[box][nearer] = d[nearer]
+        # Leave the spindle stationary where it crosses the rear rules. Give
+        # the opposing motion of the pivot room to ease into the front rule.
+        coverage = np.clip((radius + feather - distance) / feather, 0, 1)
+        if obj != colure:
+            coverage *= np.where(exposed, pin, 1)
+        travel += coverage[:, :, None] * (velocity - travel)
+    return travel
+
+
+def registered_plate(brake):
+    if brake < 0.0001:  # Less than 0.04 px left: hold the unfiltered engraving.
+        return reference
+    plate = reference.copy()
+    y, x = np.nonzero(np.any(travel, axis=2))
+    dx, dy = (travel[y, x] * brake).T
+    plate[y, x] = sample(reference, x - dx, y - dy)
+    return plate
+
+
 def render(frame):
     brake = pose(frame)
+    proof = PROOFS / f"frame-{frame:02}.png"
+    if frame >= SETTLE:
+        write_proof(proof, registered_plate(brake))
+        return
     path = PROOFS / "exposure.png"
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
@@ -467,16 +546,10 @@ def render(frame):
     grey = grey.reshape(SIZE, 2, SIZE, 2).mean(axis=(1, 3))
     if np.min(grey[:12]) < 1 or np.min(grey[-12:]) < 1:
         raise ValueError("Unprinted paper must render pure white")
-    proof = PROOFS / f"frame-{frame:02}.png"
-    # Use the original plate for the exact stop, including every irregular nick.
-    # Register the last sub-pixel travel to the stationary proof, not to a new pose.
-    if frame == LAST:
-        write_proof(PROOFS / "raw-register.png", grey)
-    if brake < 0.007:
-        # Feather the last few engraved strokes in the proof. End with zero
-        # slope and an exact plate a frame before the player restores the WebP.
-        weight = min(1, max(0, (LAST - 1 - frame) / 9))
-        grey = reference + (grey - reference) * weight**2 * (3 - 2 * weight)
+    if frame > REGISTER:
+        # Resolve the remaining occlusions while both impressions are moving.
+        weight = (frame - REGISTER) / (SETTLE - REGISTER)
+        grey += (registered_plate(brake) - grey) * weight**2 * (3 - 2 * weight)
     write_proof(proof, grey)
 
 
@@ -524,6 +597,7 @@ ref = subprocess.check_output(
 )
 reference = np.frombuffer(ref, "u1").reshape(SIZE, SIZE).astype("f") / 255
 write_proof(PROOFS / "reference.png", reference)
+travel = plate_travel()
 selection = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 for number in map(int, selection) if selection else range(1, LAST + 1):
     render(number)
@@ -553,15 +627,25 @@ if not selection:
             "-preset",
             "veryslow",
             "-crf",
-            "27.3",
+            "28.5",
             "-color_range",
             "tv",
-            # Give the last four frames extra bits for the handoff to the fine WebP hatching.
+            # Increase precision as the strokes slow, before the held frames.
             "-x264-params",
-            f"zones={LAST - 4},{LAST - 1},b=2.0",
+            f"zones={SETTLE - 1},{LAST - 6},b=1.6/{LAST - 5},{LAST - 1},q=14",
             "-movflags",
             "+faststart",
             str(MOVIE),
         ],
         check=True,
     )
+    MOVIE.chmod(0o644)
+    assert MOVIE.stat().st_size <= 250 * 1024, "Sphere exceeds the motion budget"
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(MOVIE), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+    frames = np.frombuffer(raw, "u1").reshape(LAST, SIZE, SIZE, 3)
+    corners = np.r_[:32, SIZE - 32 : SIZE]
+    assert frames[:, corners[:, None], corners].min() == 255, "Decoded paper is not white"
+    rim = frames[SETTLE - 1 :, 316:324, 336:365, 0].mean(axis=2)
+    assert np.all(rim.argmin(axis=1) + 316 == 321), "Equator moved during the stop"
+    error = np.abs(frames[-2:, :, :, 0] - reference * 255).mean(axis=(1, 2))
+    assert error.max() <= 0.45, f"Excessive handoff error: {error}"

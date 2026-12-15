@@ -114,7 +114,7 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
       video.defaultMuted = true;
       video.playsInline = true;
       video.disablePictureInPicture = true;
-      let frame: number | undefined;
+      let fade: Animation | undefined;
       let timeout = window.setTimeout(
         finish,
         deadline ? Math.max(0, deadline - performance.now()) : 8000
@@ -125,7 +125,8 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
         active.delete(box);
         if (deadline) delete document.documentElement.dataset.plateUntil;
         clearTimeout(timeout);
-        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+        window.removeEventListener("resize", finish);
+        fade?.cancel();
         delete box.dataset.playing;
         video.remove();
         video.pause();
@@ -134,11 +135,14 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
         resolve(undefined); // A failed or cancelled slot must not block its partner.
       }
 
-      function present(_now: number, { mediaTime }: VideoFrameCallbackMetadata) {
+      function fadeOut() {
         if (active.get(box) !== finish) return;
-        // The final sample starts 33–42 ms before duration at 30 or 24 fps.
-        if (video.duration - mediaTime <= .045) return finish();
-        frame = video.requestVideoFrameCallback(present);
+        if (!motion.matches || !video.animate) return finish();
+        clearTimeout(timeout);
+        // Keep the last frame over the still until the video alone is transparent.
+        fade = video.animate({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
+        window.addEventListener("resize", finish);
+        void fade.finished.then(finish, finish);
       }
 
       function start() {
@@ -149,15 +153,12 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
         }
         clearTimeout(timeout);
         timeout = window.setTimeout(finish, 8000);
-        if (typeof video.requestVideoFrameCallback === "function") {
-          frame = video.requestVideoFrameCallback(present);
-        }
         box.dataset.playing = "";
         if (paired) void video.play().catch(finish);
       }
 
       active.set(box, finish);
-      video.addEventListener("ended", finish);
+      video.addEventListener("ended", fadeOut, { once: true });
       video.addEventListener("error", finish);
       box.append(video);
       video.src = target.url;
@@ -175,7 +176,7 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
 
   button.addEventListener("click", () => play());
   document.addEventListener("journal:edition", () => play());
-  window.addEventListener("pagehide", stop);
+  window.addEventListener("pagehide", () => stop());
   // A viewport or preference change can retire one slot without restarting the other.
   wide.addEventListener("change", update);
   motion.addEventListener("change", update);
