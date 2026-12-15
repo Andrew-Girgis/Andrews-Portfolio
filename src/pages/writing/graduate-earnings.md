@@ -2,7 +2,9 @@
 layout: ../../layouts/Article.astro
 title: "What does a master’s degree add to earnings?"
 date: "2022-10-01"
+category: "research"
 credit: "Research with Tanner Markusich"
+figure: odysseus
 description: "How a question about work experience became an exercise in interpreting a regression."
 ---
 

@@ -2,8 +2,9 @@
 layout: ../../layouts/Article.astro
 title: "What drives electric vehicle sales in Canada?"
 date: "2025-04-18"
-figure: hermes
+category: "research"
 credit: "Research with Matthew Lee"
+figure: odysseus
 description: "A study of gasoline prices, charging stations and purchase incentives across Canadian provinces."
 ---
 

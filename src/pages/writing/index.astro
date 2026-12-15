@@ -1,23 +1,85 @@
 ---
 import type { MarkdownInstance } from "astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-const articles = Object.values(import.meta.glob<MarkdownInstance<{ title: string; date: string; }>>("./*.md", { eager: true }))
-  .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
+
+type Category = "publication" | "research" | "essay";
+interface WritingFrontmatter {
+  title: string;
+  date: string;
+  category: Category;
+  status?: string;
+}
+
+const sections: { key: Category; label: string }[] = [
+  { key: "publication", label: "Publications" },
+  { key: "research", label: "Research" },
+  { key: "essay", label: "Essays" },
+];
+
+const articles = Object.values(
+  import.meta.glob<MarkdownInstance<WritingFrontmatter>>("./*.md", { eager: true })
+);
+
+const groups = sections
+  .map((section) => ({
+    ...section,
+    items: articles
+      .filter((article) => article.frontmatter.category === section.key)
+      .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date)),
+  }))
+  .filter((section) => section.items.length > 0);
 ---
-<BaseLayout title="Writing" figure="odysseus" description="Research notes, essays and experiments by Andrew Girgis.">
+<BaseLayout title="Writing" figure="odysseus" description="Publications, research notes, and essays by Andrew Girgis.">
   <header><h1>Writing</h1></header>
-  <ul class="index">
-    {articles.map(({ url, frontmatter }) => (
-      <li>
-        <a href={url}>
-          <time datetime={frontmatter.date}>{frontmatter.date.slice(0,4)}</time>
-          <span>{frontmatter.title}</span>
-        </a>
-      </li>
-    ))}
-  </ul>
+  {groups.map(({ key, label, items }) => (
+    <section class="group" aria-labelledby={`writing-${key}`}>
+      <h2 id={`writing-${key}`}>{label}</h2>
+      <ul class="index">
+        {items.map(({ url, frontmatter }) => (
+          <li>
+            <a href={url}>
+              <time datetime={frontmatter.date}>{frontmatter.date.slice(0, 4)}</time>
+              <div class="entry">
+                <span>{frontmatter.title}</span>
+                {frontmatter.status && <small class="status">{frontmatter.status}</small>}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 </BaseLayout>
 <style>
-  a { display: grid; grid-template-columns: 3.2em 1fr; gap: .75em; }
-  time { color: var(--muted); font-style: italic; }
+  .group + .group { margin-top: 2.4rem; }
+  h2 {
+    font-size: .94em;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: .03em;
+    color: var(--muted);
+    padding-bottom: .45em;
+    border-bottom: 1px solid var(--rule);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 3.2em minmax(0, 1fr);
+    gap: .75em;
+    align-items: baseline;
+  }
+  time {
+    color: var(--muted);
+    font-style: italic;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .entry { min-width: 0; overflow-wrap: break-word; }
+  .status {
+    display: block;
+    margin-top: .18em;
+    color: var(--muted);
+    font-style: italic;
+    font-size: .86em;
+    line-height: 1.45;
+  }
 </style>
