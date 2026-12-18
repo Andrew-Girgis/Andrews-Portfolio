@@ -1,6 +1,6 @@
 import { Context } from "hono";
 import { Env, GreetingResponse } from "./types";
-import { getOpenAI } from "./openai";
+import { CHAT_MODEL_PARAMS, getOpenAI } from "./openai";
 import { GREETING_SYSTEM_PROMPT } from "./system-prompt";
 
 const CACHE_DURATION = 15 * 60;
@@ -96,12 +96,12 @@ export async function handleGreeting(c: Context<{ Bindings: Env }>): Promise<Res
 
     const openai = getOpenAI(c.env);
     const completion = await openai.chat.completions.create({
-      model: "gpt-4.1-mini",
+      ...CHAT_MODEL_PARAMS,
       messages: [
         { role: "system", content: GREETING_SYSTEM_PROMPT },
         { role: "user", content: userContent },
       ],
-      max_tokens: 15,
+      max_completion_tokens: 15,
     });
 
     const greeting = completion.choices[0]?.message?.content?.trim() || "Welcome!";
