@@ -1,7 +1,7 @@
 import { Context } from "hono";
 import { CalApiError, CalSlot, createCalBooking, getCalSlots } from "./cal";
 import { BookingDraftRow, Env } from "./types";
-import { getOpenAI } from "./openai";
+import { CHAT_MODEL_PARAMS, getOpenAI } from "./openai";
 import { consumeDailyAiBudget } from "./usage-limits";
 
 type BookingContext = Context<{ Bindings: Env }>;
@@ -87,9 +87,9 @@ async function interpretAvailability(
   const today = dateInTimeZone(new Date(), timeZone);
   const openai = getOpenAI(env);
   const completion = await openai.chat.completions.create({
-    model: "gpt-4.1-mini",
+    ...CHAT_MODEL_PARAMS,
     response_format: { type: "json_object" },
-    max_tokens: 180,
+    max_completion_tokens: 180,
     messages: [
       {
         role: "system",
