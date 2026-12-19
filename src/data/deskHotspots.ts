@@ -12,13 +12,6 @@ export interface HotspotProduct {
   link?: string;
 }
 
-export interface HotspotConfig {
-  /** SVG element ID to target */
-  id: string;
-  /** Product information */
-  product: HotspotProduct;
-}
-
 /**
  * Complete configuration map for all desk setup hotspots
  * Each entry corresponds to an SVG element ID in the desk setup illustration
@@ -104,15 +97,3 @@ export const HOTSPOT_CONFIG: Record<string, HotspotProduct> = {
     link: "",
   },
 };
-
-/**
- * Get all hotspot IDs as an array
- */
-export const HOTSPOT_IDS = Object.keys(HOTSPOT_CONFIG);
-
-/**
- * Get product information for a given element ID
- */
-export function getProductInfo(elementId: string): HotspotProduct | undefined {
-  return HOTSPOT_CONFIG[elementId];
-}

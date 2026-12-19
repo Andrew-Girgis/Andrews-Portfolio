@@ -20,13 +20,3 @@ export interface Project {
   tags: ProjectTag;
   featured?: boolean;
 }
-
-export interface Writeup {
-  id: string;
-  title: string;
-  description: string;
-  date: string;
-  tags: string[];
-  link?: string;
-  status: "available" | "coming-soon";
-}

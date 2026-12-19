@@ -1,29 +1,7 @@
-const isEnabled = (value: string | undefined) => value === "true";
-
-export const featureFlags = {
-  writing: true,
-  resources: isEnabled(import.meta.env.PUBLIC_FEATURE_RESOURCES),
+const resources = {
+  id: "resources",
+  label: "Resources",
+  description: "Content, books, podcasts, videos, posts, and other resources I recommend.",
 } as const;
 
-export const optionalSections = [
-  {
-    id: "writing",
-    label: "Writing",
-    href: "/writing",
-    title: "Writing - Andrew Girgis",
-    command: "ls ./writing",
-    description: "Notes, essays, project writeups, and research thoughts.",
-    enabled: featureFlags.writing,
-  },
-  {
-    id: "resources",
-    label: "Resources",
-    href: "/resources",
-    title: "Resources - Andrew Girgis",
-    command: "ls ./resources",
-    description: "Content, books, podcasts, videos, posts, and other resources I recommend.",
-    enabled: featureFlags.resources,
-  },
-] as const;
-
-export const enabledOptionalSections = optionalSections.filter((section) => section.enabled);
+export const enabledOptionalSections = import.meta.env.PUBLIC_FEATURE_RESOURCES === "true" ? [resources] : [];
