@@ -5,7 +5,17 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".astro", "**/.wrangler/**"] },
+  {
+    ignores: [
+      "**/dist/",
+      "**/.astro/",
+      "**/.netlify/",
+      "**/.wrangler/",
+      "**/coverage/",
+      ".playwright-cli/",
+      "api/knowledge/generated/",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
