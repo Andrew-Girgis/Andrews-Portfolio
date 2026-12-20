@@ -4,12 +4,14 @@ import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
 import ReplyLoader from "./ReplyLoader";
 import { usePrefill } from "./usePrefill";
+import type { SamplePrompt } from "@/data/samplePrompts";
 import "./JournalChat.css";
 
 const prompt = "Ask AI anything about Andrew.";
 
 // A page chat (PageChat.astro) sets its own prompt, prefill and back label. Home sets none.
-export interface PageChatProps { prompt?: string; prefill?: string; backLabel?: string }
+// Both pass the page's sample prompts, which cycle only while the chat is closed.
+export interface PageChatProps { prompt?: string; prefill?: string; backLabel?: string; samples?: SamplePrompt[] }
 const PageOptions = createContext<PageChatProps>({});
 
 export default function JournalChat({ children, ...page }: { children?: ReactNode } & PageChatProps) {
@@ -121,6 +123,7 @@ function JournalConversation({
             onEscape={open ? showBio : undefined}
             booking={open && booking}
             readOnly={busy || bookingStage === "unknown"}
+            samples={open ? undefined : page.samples}
           />
         </form>
       )}

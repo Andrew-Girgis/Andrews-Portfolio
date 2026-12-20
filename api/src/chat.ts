@@ -6,6 +6,7 @@ import { buildSystemPrompt } from "./system-prompt";
 import { RagMatchTrace, traceSierraChat } from "./langfuse";
 import { consumeDailyAiBudget } from "./usage-limits";
 import { collectToolCallNames, createChatTools, offeredBooking } from "./chat-tools";
+import { parseSamplePrompt } from "./sample-prompt";
 
 const SUPABASE_RAG_TOP_K = 5;
 const SUPABASE_RAG_MATCH_THRESHOLD = 0.3;
@@ -690,6 +691,7 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
   }
 
   const { chatInput, sessionId, user_id, currentPage, pageTitle, pageData } = body;
+  const samplePrompt = parseSamplePrompt(body.samplePrompt);
   const trimmedInput = chatInput.trim();
 
   if (!trimmedInput) {
@@ -911,6 +913,7 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
               matchThreshold: ragRetrieval.matchThreshold,
               page: currentPage,
               pageTitle,
+              samplePrompt,
               degradedMemory: chatContext.degraded || !persistenceAvailable,
               persistenceAvailable,
               bookingToolAllowed,

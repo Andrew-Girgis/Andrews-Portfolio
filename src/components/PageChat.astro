@@ -4,6 +4,10 @@
 import { chatDemo } from "../config/chatDemo";
 import ChatDemo from "./ChatDemo";
 import JournalChat from "./JournalChat";
+import { samplePromptsFor } from "../data/samplePrompts";
+
+// An article passes its title for the article prompt templates.
+interface Props { title?: string }
 
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 const page: { prompt?: string; back: string } =
@@ -15,9 +19,10 @@ const page: { prompt?: string; back: string } =
   : { back: path.split("/")[1] || "page" };
 const prompt = page.prompt;
 const backLabel = `Back to ${page.back}`;
+const samples = samplePromptsFor(path, Astro.props.title);
 ---
 <div class="page-chat">
   {chatDemo
-    ? <ChatDemo client:afterload {prompt} {backLabel} />
-    : <JournalChat client:afterload {prompt} {backLabel} />}
+    ? <ChatDemo client:afterload {prompt} {backLabel} {samples} />
+    : <JournalChat client:afterload {prompt} {backLabel} {samples} />}
 </div>

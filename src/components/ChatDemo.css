@@ -95,7 +95,7 @@
 }
 .demo[data-active=true] .demo-compose { top: calc(100% - 3rem); }
 .demo .journal-input:not(:placeholder-shown) { padding-right: 3rem; }
-.demo-compose button {
+.demo-compose button[type=submit] {
   position: absolute;
   display: grid;
   place-items: center;
@@ -106,8 +106,8 @@
   border-radius: 1.5rem;
   transition: opacity .2s, transform .3s var(--ease);
 }
-.demo-compose button:disabled { opacity: 0; transform: translateX(-.4rem); pointer-events: none; }
-.demo-compose button svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.demo-compose button[type=submit]:disabled { opacity: 0; transform: translateX(-.4rem); pointer-events: none; }
+.demo-compose button[type=submit] svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .demo-caret { display: inline-block; width: .11em; height: .9em; background: currentColor; margin-left: .15em; vertical-align: -.08em; opacity: .6; }
 @media (prefers-reduced-motion: no-preference) {
   .demo-turn { animation: reply .45s var(--ease) both; }

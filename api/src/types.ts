@@ -38,6 +38,8 @@ export interface ChatRequest {
     role: "user" | "assistant";
     content: string;
   }>;
+  // Unvalidated client data; read it only through parseSamplePrompt().
+  samplePrompt?: unknown;
 }
 
 export interface PromptContext {

@@ -60,3 +60,88 @@
 @media (prefers-reduced-motion: reduce) {
   .prompt-exit { display: none; }
 }
+
+/* Sample prompts (issue #59): faded text where the visitor's text would start. */
+.prompt-ghost {
+  position: absolute;
+  inset: 0 4rem 0 calc(1.2rem + 1px);
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 3rem;
+  white-space: pre;
+  opacity: .85;
+  pointer-events: none;
+  user-select: none;
+  scrollbar-width: none;
+}
+.prompt-ghost::-webkit-scrollbar { display: none; }
+
+.sample-keycap {
+  position: absolute;
+  top: 50%;
+  right: .7rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transform: translateY(-50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.sample-keycap > * { grid-area: 1 / 1; }
+.sample-keycap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.keycap-label { font-size: .7rem; font-style: normal; letter-spacing: .03em; line-height: 1; }
+.keycap-arrow { display: none; font-size: .85rem; }
+@media (pointer: coarse) {
+  .keycap-tab { display: none; }
+  .keycap-arrow { display: inline; }
+}
+
+/* One drawing per edition; Manuscript is the default. */
+.sample-keycap g[data-key] { display: none; }
+:root:not([data-edition]) .sample-keycap g[data-key=ink],
+[data-edition=ink] .sample-keycap g[data-key=ink],
+[data-edition=fineliner] .sample-keycap g[data-key=fineliner],
+[data-edition=fresco] .sample-keycap g[data-key=fresco],
+[data-edition=tide] .sample-keycap g[data-key=tide],
+[data-edition=flight] .sample-keycap g[data-key=flight],
+[data-edition=press] .sample-keycap g[data-key=press],
+[data-edition=line] .sample-keycap g[data-key=line] { display: inline; }
+
+.sample-keycap g[data-key=ink] path:first-child { stroke-width: 1.5; }
+.sample-keycap .key-second { stroke-width: .7; opacity: .55; }
+.sample-keycap g[data-key=fineliner] { stroke-width: .8; }
+.sample-keycap .key-dots { stroke-width: 1.5; stroke-dasharray: 0 2.6; }
+.sample-keycap .key-star { fill: currentColor; stroke: none; }
+.sample-keycap .key-wash { fill: currentColor; stroke: none; opacity: .16; }
+.sample-keycap g[data-key=tide] path:last-child { stroke-width: .8; opacity: .6; }
+.sample-keycap g[data-key=flight] { stroke-width: .9; }
+.sample-keycap .key-block { fill: var(--ink); stroke: none; opacity: .82; }
+.sample-keycap .key-edge { stroke: var(--paper); stroke-width: .6; opacity: .55; }
+[data-edition=press] .sample-keycap .keycap-label { color: var(--paper); }
+.sample-keycap g[data-key=line] { stroke-width: 1.2; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sample-keycap { animation: keycap-in .3s ease-out both; }
+  @keyframes keycap-in { from { opacity: 0; } }
+}
+/* Centre the label on the key's top face, which sits above the middle. */
+[data-edition=fineliner] .sample-keycap .keycap-label { transform: translateY(-1.5px); }
+[data-edition=flight] .sample-keycap .keycap-label { transform: translateY(-2.5px); font-size: .64rem; }

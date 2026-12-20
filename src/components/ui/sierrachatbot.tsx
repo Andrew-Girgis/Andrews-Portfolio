@@ -16,6 +16,7 @@ import {
   timeZoneLabel,
 } from "@/lib/sierra-booking";
 import { TURNSTILE_HEADER, useTurnstile } from "@/lib/turnstile";
+import { takeSamplePrompt } from "@/lib/sample-prompts";
 
 const sierraAvatarSrc = "/sierra/Sierra_AI_agent_new.png";
 const sierraThinkingSrc = "/sierra/Sierra_AI_agent_thinking.png";
@@ -368,6 +369,7 @@ const SierraChatbot = ({ inlineView: InlineView, children }: SierraProps) => {
   const sendMessage = async (message: string) => {
     if (!message.trim() || requestLockRef.current) return;
     requestLockRef.current = true;
+    const samplePrompt = takeSamplePrompt(message);
 
     const fallbackHistory = messages
       .filter((item) => !item.sensitive && !item.bookingRelated && !item.isStreaming && item.content.trim())
@@ -398,6 +400,7 @@ const SierraChatbot = ({ inlineView: InlineView, children }: SierraProps) => {
           pageTitle: pageContext.pageTitle,
           pageData: pageContext.pageData,
           history: fallbackHistory,
+          samplePrompt,
         }),
       });
 

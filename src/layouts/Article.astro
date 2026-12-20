@@ -22,7 +22,7 @@ const month = new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric",
       <h1>{title}</h1>
       <p><time datetime={date}>{month}</time>{status && <>{" · "}<em class="status">{status}</em></>}{credit && " · " + credit}</p>
       {/* Inside the header, so the drop cap still finds "header + p". */}
-      <PageChat />
+      <PageChat {title} />
     </header>
     <slot />
     <a href="/writing/">← All writing</a>

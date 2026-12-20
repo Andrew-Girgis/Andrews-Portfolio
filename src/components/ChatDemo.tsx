@@ -4,6 +4,7 @@ import JournalInput from "./JournalInput";
 import ReplyLoader from "./ReplyLoader";
 import { usePrefill } from "./usePrefill";
 import type { PageChatProps } from "./JournalChat";
+import { takeSamplePrompt } from "@/lib/sample-prompts";
 import "./JournalChat.css";
 import "./ChatDemo.css";
 
@@ -28,7 +29,7 @@ function sampleReply() {
 
 type Turn = { question: string; words: string[]; delay: number };
 
-export default function ChatDemo({ children, prompt, prefill, backLabel }: { children?: ReactNode } & PageChatProps) {
+export default function ChatDemo({ children, prompt, prefill, backLabel, samples }: { children?: ReactNode } & PageChatProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -92,6 +93,7 @@ export default function ChatDemo({ children, prompt, prefill, backLabel }: { chi
     event.preventDefault();
     const question = input.current?.value.trim();
     if (!question) return;
+    takeSamplePrompt(question);
     // A new turn finishes the previous simulated response immediately.
     const delay = 2600 + Math.round(Math.random() * 1300);
     setTurns([...turns, { question, words: sampleReply(), delay }]);
@@ -148,7 +150,7 @@ export default function ChatDemo({ children, prompt, prefill, backLabel }: { chi
         </ConversationLog>
       </section>
       <form className="demo-compose" onSubmit={submit}>
-        <JournalInput inputRef={input} value={draft} placeholder={placeholder} onChange={setDraft} />
+        <JournalInput inputRef={input} value={draft} placeholder={placeholder} onChange={setDraft} samples={open ? undefined : samples} />
         <button type="submit" aria-label="Send demo question" disabled={!draft.trim()}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M4 12.5Q11 12 20 12M13 5.5 20 12l-7 6.5" />
