@@ -1,14 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import SierraChatbot, { type InlineChatProps } from "./ui/sierrachatbot";
 import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
 import ReplyLoader from "./ReplyLoader";
+import { usePrefill } from "./usePrefill";
 import "./JournalChat.css";
 
 const prompt = "Ask AI anything about Andrew.";
 
-export default function JournalChat({ children }: { children: ReactNode }) {
-  return <SierraChatbot inlineView={JournalConversation}>{children}</SierraChatbot>;
+// A page chat (PageChat.astro) sets its own prompt, prefill and back label. Home sets none.
+export interface PageChatProps { prompt?: string; prefill?: string; backLabel?: string }
+const PageOptions = createContext<PageChatProps>({});
+
+export default function JournalChat({ children, ...page }: { children?: ReactNode } & PageChatProps) {
+  return (
+    <PageOptions.Provider value={page}>
+      <SierraChatbot inlineView={JournalConversation}>{children}</SierraChatbot>
+    </PageOptions.Provider>
+  );
 }
 
 function JournalConversation({
@@ -16,12 +25,14 @@ function JournalConversation({
   setTurnstileContainer, bookingStage, bookingControls, cancelBookingFlow, renderMessageText,
 }: InlineChatProps) {
   const [open, setOpen] = useState(false);
+  const page = useContext(PageOptions);
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef(true);
+  usePrefill(page.prefill, inputValue, setInputValue, input);
   const booking = bookingStage !== "idle" && bookingStage !== "confirmed";
   const busy = isTyping || bookingStage === "loading_slots" || bookingStage === "submitting";
   const resume = !open && (booking || busy);
-  const placeholder = open && booking ? inputPlaceholder : open ? "Ask a follow-up question." : prompt;
+  const placeholder = open && booking ? inputPlaceholder : open ? "Ask a follow-up question." : page.prompt ?? prompt;
 
   useEffect(() => {
     if (open) input.current?.scrollIntoView({ block: "nearest" });
@@ -40,7 +51,7 @@ function JournalConversation({
           <section className="journal-thread" aria-label="Chat with Sierra, Andrew’s AI assistant">
             <div className="journal-heading">
               <span>Sierra · AI assistant</span>
-              <button type="button" onClick={showBio}>Back to bio</button>
+              <button type="button" onClick={showBio}>{page.backLabel ?? "Back to bio"}</button>
             </div>
             <ConversationLog className="journal-log" busy={busy} follow={follow}>
               {messages.map(message => {

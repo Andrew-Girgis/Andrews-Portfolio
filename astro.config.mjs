@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
+import { fileURLToPath } from "node:url";
 
 const dev = process.argv.includes("dev");
 
@@ -9,6 +10,18 @@ export default defineConfig({
   site: "https://girg.is",
   integrations: [
     react(),
+    // client:afterload: hydrate after the load event (src/lib/client-afterload.ts).
+    {
+      name: "client-afterload",
+      hooks: {
+        "astro:config:setup": ({ addClientDirective }) => {
+          addClientDirective({
+            name: "afterload",
+            entrypoint: fileURLToPath(new URL("./src/lib/client-afterload.ts", import.meta.url)),
+          });
+        },
+      },
+    },
   ],
   vite: {
     // Keep builds and type checks from replacing dependencies served to an open preview.

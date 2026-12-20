@@ -1,6 +1,7 @@
 ---
 import type { MarkdownLayoutProps } from "astro";
 import BaseLayout from "./BaseLayout.astro";
+import PageChat from "../components/PageChat.astro";
 import type { Figure } from "../data/editions";
 import "../styles/editorial.css";
 type Props = MarkdownLayoutProps<{
@@ -15,11 +16,13 @@ type Props = MarkdownLayoutProps<{
 const { title, description, date, status, credit, figure = "odysseus" } = Astro.props.frontmatter;
 const month = new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date));
 ---
-<BaseLayout {title} {description} {figure} wide>
+<BaseLayout {title} {description} {figure} wide chat={false}>
   <article>
     <header>
       <h1>{title}</h1>
       <p><time datetime={date}>{month}</time>{status && <>{" · "}<em class="status">{status}</em></>}{credit && " · " + credit}</p>
+      {/* Inside the header, so the drop cap still finds "header + p". */}
+      <PageChat />
     </header>
     <slot />
     <a href="/writing/">← All writing</a>

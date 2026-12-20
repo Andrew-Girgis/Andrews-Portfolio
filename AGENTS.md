@@ -116,6 +116,16 @@ The old React entry points, underscore pages and ASCII hero are gone. `src/compo
 - Commit messages and PR titles should follow Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`) so Release Please can version releases. Don't bump `package.json` `version` by hand.
 - `.gitignore` ignores `*.md` except `README.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `api/knowledge/**/*.md` and `src/pages/writing/*.md`. A new Markdown file outside these exceptions needs an explicit `!` rule to be tracked.
 
+## UI checks
+
+Before you report a popup, card or layout change as done, check it in a real browser:
+
+- at 1280×800, a short desktop window, a narrow desktop window and a mobile width
+- popups and cards don't cover the artwork
+- Escape closes a popup, and it stays closed
+- text typed before hydration is kept
+- a mobile-only fix leaves the desktop layout unchanged
+
 ## Writing style for PRs and comments
 
 Write all PR titles, PR descriptions and comments in ASD-STE100 Simplified Technical English (STE). This rule applies to review comments, replies to review comments and issue comments. It also applies to automated reviewers such as Codex.

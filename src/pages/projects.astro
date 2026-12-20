@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import GitHubIcon from "../components/GitHubIcon.astro";
 import { projects } from "../data/projects";
 import { categories, projectMatchesCategory } from "../data/projectCategories";
 
@@ -11,7 +12,7 @@ const rows = projects.map(project => ({
 }));
 ---
 <BaseLayout title="Projects" figure="prometheus" wide description="Andrew’s software, data science, and economics projects.">
-  <header>
+  <header slot="header">
     <h1>Projects</h1>
     <select aria-label="Filter projects by category">
       <option value="">All projects ({rows.length})</option>
@@ -20,6 +21,7 @@ const rows = projects.map(project => ({
       </option>)}
     </select>
   </header>
+  <GitHubIcon sprite />
   <ul class="index">
     {rows.map(project => (
       <li data-categories={project.categories.join(" ")}>
@@ -31,7 +33,11 @@ const rows = projects.map(project => ({
           <p>{project.description}</p>
           {project.subtitle && <small>{project.tags.technology.join(" · ")}</small>}
           {project.link.startsWith("https://") && (
-            <a href={project.link}>{project.githubRepo ? "View on GitHub" : "Open project"} ↗</a>
+            <a href={project.link}>
+              {new URL(project.link).hostname === "github.com" ? (
+                <><GitHubIcon />View on GitHub</>
+              ) : "Open project ↗"}
+            </a>
           )}
         </details>
       </li>
@@ -59,6 +65,6 @@ const rows = projects.map(project => ({
   span { font-size: 1.14em; }
   small { display: block; color: var(--muted); font-size: .9em; line-height: 1.55; }
   p { margin: 1rem 0; }
-  a { display: inline-block; margin-top: .7em; font-style: italic; }
+  a { display: inline-flex; align-items: center; gap: .35em; margin-top: .7em; font-style: italic; }
   @media(max-width: 640px) { header { display:block; } select { margin-top: .5rem; padding-left: 0; } }
 </style>

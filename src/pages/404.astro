@@ -1,7 +1,12 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import AriadneLabyrinth from "../components/AriadneLabyrinth.astro";
+import "../styles/ariadne.css";
 ---
-<BaseLayout title="Page not found" figure="sisyphus">
-  <header><h1>Page not found</h1></header>
-  <p><a href="/">Return home</a> or browse the <a href="/projects/">project index</a>.</p>
+<BaseLayout title="Page not found" figure="ariadne" noindex notFound chat={false}>
+  <header>
+    <h1>404 · Page not found</h1>
+    <p>Ariadne gave Theseus a thread. This end is yours.</p>
+  </header>
+  <AriadneLabyrinth />
 </BaseLayout>

@@ -30,7 +30,7 @@ const groups = sections
   .filter((section) => section.items.length > 0);
 ---
 <BaseLayout title="Writing" figure="odysseus" description="Publications, research notes, and essays by Andrew Girgis.">
-  <header><h1>Writing</h1></header>
+  <header slot="header"><h1>Writing</h1></header>
   {groups.map(({ key, label, items }) => (
     <section class="group" aria-labelledby={`writing-${key}`}>
       <h2 id={`writing-${key}`}>{label}</h2>

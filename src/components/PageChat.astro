@@ -1,0 +1,23 @@
+---
+// The Home chat box under every other page's header. The thread opens in place,
+// and nav-mythology.css hides the page body while it is open.
+import { chatDemo } from "../config/chatDemo";
+import ChatDemo from "./ChatDemo";
+import JournalChat from "./JournalChat";
+
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+const page: { prompt?: string; back: string } =
+  path === "/services/" ? { prompt: "Ask AI about Andrew’s services.", back: "services" }
+  : path === "/writing/" ? { prompt: "Ask AI about Andrew’s writing.", back: "writing" }
+  : path.startsWith("/writing/") ? { prompt: "Ask AI about this article.", back: "article" }
+  : path === "/projects/" ? { prompt: "Ask AI about Andrew’s projects.", back: "projects" }
+  // Other pages (Workspace, Resources): "Back to workspace".
+  : { back: path.split("/")[1] || "page" };
+const prompt = page.prompt;
+const backLabel = `Back to ${page.back}`;
+---
+<div class="page-chat">
+  {chatDemo
+    ? <ChatDemo client:afterload {prompt} {backLabel} />
+    : <JournalChat client:afterload {prompt} {backLabel} />}
+</div>

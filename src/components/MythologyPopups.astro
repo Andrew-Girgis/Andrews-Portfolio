@@ -1,0 +1,24 @@
+---
+// Interactive figure cards (#58). The artwork in .margins stays aria-hidden and
+// inert to the pointer; this sibling layer adds one hotspot over the drawing.
+import type { Figure } from "../data/editions";
+import { mythFor } from "../data/mythology";
+
+interface Props { figure: Figure }
+const myth = mythFor(Astro.props.figure);
+---
+{myth && (
+  <div class="myth-layer">
+    <button type="button" class="myth-trigger" popovertarget="myth-card" aria-controls="myth-card"
+      aria-expanded="false" aria-label={`About ${myth.name}`} hidden>
+      <span class="myth-caption" aria-hidden="true"><i>{myth.name}</i> · {myth.trait}</span>
+    </button>
+  </div>
+  <div id="myth-card" class="myth-card" popover role="dialog" aria-label={`${myth.name}, ${myth.trait}`}>
+    <p class="myth-trait" aria-hidden="true">{myth.trait}</p>
+    <p class="myth-text">
+      <a class="myth-name" href={myth.wikipedia} target="_blank" rel="noopener noreferrer">{myth.name}<span class="visually-hidden"> on Wikipedia (opens in a new tab)</span></a> — {myth.blurb}
+    </p>
+  </div>
+)}
+{myth && <script src="../lib/mythology-popups.ts"></script>}

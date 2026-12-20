@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import ConversationLog from "./ConversationLog";
 import JournalInput from "./JournalInput";
 import ReplyLoader from "./ReplyLoader";
+import { usePrefill } from "./usePrefill";
+import type { PageChatProps } from "./JournalChat";
 import "./JournalChat.css";
 import "./ChatDemo.css";
 
@@ -26,17 +28,18 @@ function sampleReply() {
 
 type Turn = { question: string; words: string[]; delay: number };
 
-export default function ChatDemo({ children }: { children: ReactNode }) {
+export default function ChatDemo({ children, prompt, prefill, backLabel }: { children?: ReactNode } & PageChatProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [visible, setVisible] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  usePrefill(prefill, draft, setDraft, input);
   const back = useRef<HTMLButtonElement>(null);
   const follow = useRef(true);
   const latest = turns[turns.length - 1];
   const busy = !!latest && visible < latest.words.length;
-  const placeholder = open ? "Ask a follow-up question." : "Ask AI anything about Andrew.";
+  const placeholder = open ? "Ask a follow-up question." : prompt ?? "Ask AI anything about Andrew.";
 
   // Simulate a stream entirely in memory. The latest turn stays stable between ticks.
   useEffect(() => {
@@ -102,13 +105,18 @@ export default function ChatDemo({ children }: { children: ReactNode }) {
       <div className="demo-bio" aria-hidden={open}>
         {children}
         {latest && !open && (
-          <button className="demo-resume" type="button" onClick={showChat}>Resume chat ↗</button>
+          <button className="demo-resume" type="button" onClick={showChat}>
+            Resume chat
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em">
+              <path d="M2.5 13.5Q7.4 8.1 13 3M5 3.5Q9 3 13 3Q13 7 12.5 11" />
+            </svg>
+          </button>
         )}
       </div>
       <section className="demo-thread" aria-label="Chat demo" aria-hidden={!open}>
         <div className="demo-heading">
           <button type="button" ref={back} tabIndex={open ? 0 : -1} onClick={showBio}>
-            <span aria-hidden="true">←</span> Back to bio
+            <span aria-hidden="true">←</span> {backLabel ?? "Back to bio"}
           </button>
           <span>Sierra · Demo</span>
         </div>

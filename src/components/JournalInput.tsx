@@ -46,6 +46,9 @@ export default function JournalInput({ inputRef, placeholder, value, onChange, o
           if (!event.repeat && !readOnly) event.currentTarget.form?.requestSubmit();
         }}
       />
+      <svg className="line-trace" aria-hidden="true" focusable="false">
+        <rect width="100%" height="100%" rx="23" ry="23" pathLength="100" />
+      </svg>
       {leaving?.text === placeholder && !value && !booking && (
         <span className="prompt-exit" aria-hidden="true" onAnimationEnd={event => {
           if (event.target === event.currentTarget) setLeaving(null);

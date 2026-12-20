@@ -5,20 +5,21 @@ import { chatDemo } from "../config/chatDemo";
 import ChatDemo from "../components/ChatDemo";
 import JournalChat from "../components/JournalChat";
 import SummaryActions from "../components/SummaryActions.astro";
+import SocialLinks from "../components/SocialLinks.astro";
 
 const bio = "I’m a curious person with a background in economics and a passion for building things. I’m interested in understanding how the world works, particularly where technology, economics and human behaviour intersect. I spend much of my time exploring new ideas, experimenting with technology and working on projects that challenge what I know. I believe curiosity is worth pursuing for its own sake, ambition is essential to progress, and being open to changing your mind is one of the most valuable qualities a person can have.";
 ---
 
-<BaseLayout>
+<BaseLayout chat={false}>
   <header>
     <h1>Andrew Girgis</h1>
     <p>Data Scientist - Builder</p>
   </header>
   <div class="home-intro">
     {chatDemo ? (
-      <ChatDemo client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p></ChatDemo>
+      <ChatDemo client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p><SocialLinks /></ChatDemo>
     ) : (
-      <JournalChat client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p></JournalChat>
+      <JournalChat client:load><p class="bio"><span>{bio[0]}</span>{bio.slice(1)}</p><SocialLinks /></JournalChat>
     )}
     <SummaryActions />
   </div>

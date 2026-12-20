@@ -84,10 +84,31 @@ function createMessage(content: string, isUser: boolean, sensitive = false): Mes
   return { id: window.crypto.randomUUID(), content, isUser, sensitive };
 }
 
+// Page metadata for Sierra. The Worker passes it to the model as untrusted data.
+const PAGE_FIELD_CHARS = 300;
+const PAGE_DATA_BYTES = 1536;
+const clip = (text: string | null | undefined) => (text || "").replace(/\s+/g, " ").trim().slice(0, PAGE_FIELD_CHARS);
+
 function extractPageContext() {
+  const pageData: Record<string, string> = {
+    heading: clip(document.querySelector("main h1")?.textContent),
+    description: clip(document.querySelector('meta[name="description"]')?.getAttribute("content")),
+    // The open <details> row: a service or a project. The body may be hidden while
+    // the thread is open, so join the summary's parts instead of using innerText.
+    focus: clip(Array.from(document.querySelectorAll("main details[open] > summary"),
+      summary => Array.from(summary.childNodes, node => node.textContent).join(" ")).join("; ")),
+  };
+  for (const key of Object.keys(pageData)) if (!pageData[key]) delete pageData[key];
+  // Keep the whole object small: shorten the least important field first.
+  for (const key of ["focus", "description", "heading"]) {
+    while (pageData[key] && new TextEncoder().encode(JSON.stringify(pageData)).length > PAGE_DATA_BYTES) {
+      pageData[key] = pageData[key].slice(0, -20);
+    }
+  }
   return {
     currentPage: window.location.pathname,
     pageTitle: document.title,
+    pageData,
   };
 }
 
@@ -375,6 +396,7 @@ const SierraChatbot = ({ inlineView: InlineView, children }: SierraProps) => {
           chatInput: message,
           currentPage: pageContext.currentPage,
           pageTitle: pageContext.pageTitle,
+          pageData: pageContext.pageData,
           history: fallbackHistory,
         }),
       });

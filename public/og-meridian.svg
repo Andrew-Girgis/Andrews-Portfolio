@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ede6d7"/>
+  <rect x="32" y="32" width="1136" height="566" fill="none" stroke="#312d27" stroke-opacity="0.22" stroke-width="1"/>
+  <g fill="none" stroke="#312d27" stroke-opacity="0.32" stroke-width="1">
+    <path d="M600 22v20M600 588v20M22 315h20M1158 315h20"/>
+  </g>
+  <g transform="translate(486.6 108) scale(1.4)" fill="#312d27">
+    <path d="M111 22C84 9 31 23 31 80c0 41 20 61 51 61 18 0 32-10 32-20V91c0-7-5-8-22-9v-3h60v3c-15 1-19 3-19 10v34c-14 12-32 19-53 19C41 145 13 120 13 81S43 15 81 15c11 0 22 2 31 5Z"/>
+    <g fill="none" stroke="#312d27">
+      <path d="M140 65A62 62 0 0 0 114 25M80 7v17M80 136v17M47 23l4 7M23 47l7 4M14 80h23m-14 33 7-4m17 28 4-7" stroke-width="1.5"/>
+      <path d="M80 80 21 136m59-56 54-51" stroke-width="2.2"/>
+      <path d="M80 80H43M46 114a48 48 0 0 1-1-67M55 105l-6 6M46 94l-6 2M43 69l-6-2M52 54l-6-5" stroke-width="1.2"/>
+    </g>
+    <circle cx="80" cy="80" r="5"/>
+    <path d="M134 6c2 17 4 20 20 23-16 3-18 5-20 23-3-18-5-20-21-23 16-3 18-6 21-23Z"/>
+  </g>
+  <text x="600" y="422" text-anchor="middle" fill="#312d27" font-family="'Bodoni Moda', 'Cormorant Garamond', Georgia, serif" font-size="68" font-weight="400" letter-spacing="-0.02em">Andrew Girgis</text>
+  <text x="600" y="474" text-anchor="middle" fill="#5c584f" font-family="'Bodoni Moda', 'Cormorant Garamond', Georgia, serif" font-size="27" font-weight="400" letter-spacing="0.03em">Builder · Data Scientist</text>
+</svg>

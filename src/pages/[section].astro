@@ -9,6 +9,6 @@ export function getStaticPaths() {
 const { section } = Astro.props;
 ---
 <BaseLayout figure="hermes" title={section.label} description={section.description}>
-  <header><h1>{section.label}</h1></header>
+  <header slot="header"><h1>{section.label}</h1></header>
   <p>My reading list is still in progress. You can find my <a href="/writing/">research notes</a> here.</p>
 </BaseLayout>

@@ -23,6 +23,19 @@
   font-style: italic;
   color: var(--muted);
 }
+.demo-resume svg {
+  margin-inline-start: .3em;
+  vertical-align: -.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .demo-resume svg { transition: transform .2s var(--ease); }
+  .demo-resume:hover svg { transform: translate(.1em, -.1em); }
+}
 .demo-bio:has(.demo-resume) .bio { transform: translateY(1.5rem); }
 .demo-thread {
   position: absolute;
@@ -81,9 +94,6 @@
   transition: top .56s var(--ease) .05s;
 }
 .demo[data-active=true] .demo-compose { top: calc(100% - 3rem); }
-.demo .journal-input {
-  transition: border-radius .45s var(--ease), border-color .35s ease, background-color .45s ease;
-}
 .demo .journal-input:not(:placeholder-shown) { padding-right: 3rem; }
 .demo-compose button {
   position: absolute;
@@ -93,10 +103,11 @@
   top: 0;
   width: 2.8rem;
   height: 3rem;
+  border-radius: 1.5rem;
   transition: opacity .2s, transform .3s var(--ease);
 }
 .demo-compose button:disabled { opacity: 0; transform: translateX(-.4rem); pointer-events: none; }
-.demo-compose svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.demo-compose button svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .demo-caret { display: inline-block; width: .11em; height: .9em; background: currentColor; margin-left: .15em; vertical-align: -.08em; opacity: .6; }
 @media (prefers-reduced-motion: no-preference) {
   .demo-turn { animation: reply .45s var(--ease) both; }

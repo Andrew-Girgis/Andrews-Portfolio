@@ -1,0 +1,222 @@
+/* Navigation key hints (#62) and figure cards (#58). Editions only restyle
+   the frame; the tokens (--paper, --ink, --muted, --rule) handle light and dark. */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- #62 key hints ---------- */
+nav[aria-label="Main"] .key-hint {
+  position: absolute;
+  left: 50%; bottom: calc(100% - .1rem);
+  min-width: 1.45em;
+  padding: .22em .38em .2em;
+  font: 400 .68em/1 var(--font), Georgia, serif;
+  font-variant: small-caps;
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .28em;
+  box-shadow: 0 1px 0 var(--rule);
+  opacity: 0;
+  transform: translate(-50%, .2em);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  nav[aria-label="Main"] a:hover .key-hint { opacity: 1; transform: translate(-50%, 0); }
+}
+nav[aria-label="Main"] a:focus-visible .key-hint { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: no-preference) {
+  nav[aria-label="Main"] .key-hint { transition: opacity .16s ease, transform .16s ease; }
+}
+/* Edition keycaps. */
+[data-edition=ink] nav .key-hint { border-radius: 50%; min-width: 1.75em; padding-inline: 0; font-style: italic; box-shadow: none; }
+[data-edition=fineliner] nav .key-hint { border-radius: 2px 5px 3px 6px / 6px 3px 5px 2px; box-shadow: 1.5px 1.5px 0 var(--faint); }
+[data-edition=fresco] nav .key-hint { border-style: double; border-width: 3px; padding-block: .16em .14em; box-shadow: none; }
+[data-edition=tide] nav .key-hint { border-radius: 99em; padding-inline: .55em; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); box-shadow: none; }
+[data-edition=flight] nav .key-hint { border-style: dashed; box-shadow: none; }
+[data-edition=press] nav .key-hint { color: var(--paper); background: var(--ink); border-color: var(--ink); box-shadow: none; letter-spacing: .08em; }
+[data-edition=line] nav .key-hint { border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; box-shadow: none; padding-inline: .1em; }
+
+/* ---------- #58 figure hotspot ---------- */
+.myth-layer {
+  position: fixed; inset: 0; z-index: 2;
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  /* .margins scrolls with the page here, so the hotspot does too. */
+  .myth-layer { position: absolute; inset: 0 0 auto; height: 100svh; }
+}
+.myth-trigger {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border-radius: .5rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.myth-trigger[hidden] { display: none; }
+.myth-trigger:focus-visible { outline: 1px dashed var(--muted); outline-offset: 2px; }
+.myth-caption {
+  position: absolute; right: 8%; bottom: 2%;
+  padding: .15em .5em;
+  font-size: .8rem; line-height: 1.3;
+  color: var(--muted);
+  background: var(--paper);
+  border-bottom: 1px dotted var(--rule);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .myth-trigger:hover .myth-caption { opacity: 1; }
+}
+.myth-trigger:focus-visible .myth-caption { opacity: 1; }
+/* The open card carries the name, so the caption steps aside. */
+.myth-trigger[data-open] .myth-caption { opacity: 0; }
+@media (max-width: 860px) {
+  /* The drawing is small here; the card carries the name instead. */
+  .myth-caption { display: none; }
+}
+
+/* ---------- #58 figure card ---------- */
+.myth-card {
+  --caret: 50%;
+  position: fixed; inset: auto;
+  margin: 0;
+  width: min(19.5rem, 100vw - 2rem);
+  padding: .95rem 1.1rem 1rem;
+  overflow: visible auto;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 12%, transparent);
+  font: inherit;
+  font-size: .92rem;
+  line-height: 1.6;
+  text-align: left;
+}
+.myth-card::backdrop { background: transparent; }
+/* Desktop: a compact label in the margin, placed off the drawing's ink. The script sets its width. */
+.myth-card[data-compact] {
+  width: min(17.5rem, 100vw - 2rem);
+  padding: .7rem .85rem;
+  font-size: .84rem;
+  line-height: 1.5;
+}
+.myth-card[data-compact] .myth-trait { margin-bottom: .15rem; font-size: .66rem; }
+[data-edition=ink] .myth-card[data-compact] .myth-trait { font-size: .76rem; }
+.myth-trait {
+  margin: 0 0 .35rem;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.myth-text { margin: 0; text-wrap: pretty; }
+.myth-name {
+  font-style: italic;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: .22em;
+}
+.myth-name:hover { text-decoration-style: solid; text-decoration-thickness: 1px; }
+.myth-name:focus-visible { outline-offset: 2px; }
+
+/* Caret: a small rotated square that shares the card's paper and rule. */
+.myth-card::after {
+  content: "";
+  position: absolute;
+  width: .7rem; height: .7rem;
+  background: inherit;
+  border: inherit;
+  border-radius: 0;
+  border-width: 0;
+}
+.myth-card:is([data-side=inside], [data-detached])::after { display: none; }
+.myth-card[data-side=left]::after {
+  right: calc(-.35rem - 1px); top: var(--caret);
+  transform: translateY(-50%) rotate(45deg);
+  border-top-width: 1px; border-right-width: 1px;
+}
+.myth-card[data-side=below]::after {
+  top: calc(-.35rem - 1px); left: var(--caret);
+  transform: translateX(-50%) rotate(45deg);
+  border-top-width: 1px; border-left-width: 1px;
+}
+.myth-card[data-side=above]::after {
+  bottom: calc(-.35rem - 1px); left: var(--caret);
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom-width: 1px; border-right-width: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .myth-card:popover-open { animation: myth-in .18s ease-out; }
+  @keyframes myth-in { from { opacity: 0; translate: 0 .25rem; } }
+  .myth-caption { transition: opacity .2s ease; }
+}
+
+/* Edition frames. */
+/* Manuscript: a ruled double frame, like a margin note. */
+[data-edition=ink] .myth-card {
+  border-color: var(--rule);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--faint), 0 10px 30px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+[data-edition=ink] .myth-trait { font-style: italic; letter-spacing: .04em; text-transform: none; font-size: .82rem; }
+/* Fineliner: a slightly uneven pen box with an offset shadow. */
+[data-edition=fineliner] .myth-card {
+  border-radius: 3px 9px 4px 8px / 8px 4px 9px 3px;
+  box-shadow: 3px 3px 0 var(--faint);
+}
+/* Fresco: an atlas plate with a double rule. */
+[data-edition=fresco] .myth-card { border: 3px double var(--rule); border-radius: 0; box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent); }
+[data-edition=fresco] .myth-card::after { border-color: var(--rule); border-style: solid; }
+[data-edition=fresco] .myth-trait::before { content: "✦ "; letter-spacing: 0; }
+/* Tide Book: a soft wash. */
+[data-edition=tide] .myth-card {
+  border-color: transparent;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+/* Flight Notes: a dashed flight path. */
+[data-edition=flight] .myth-card { border-style: dashed; border-radius: .2rem; box-shadow: 2px 2px 0 var(--faint); }
+[data-edition=flight] .myth-card::after { border-style: dashed; }
+/* Night Press: an inverted letterpress block. */
+[data-edition=press] .myth-card {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-edition=press] .myth-trait { color: color-mix(in srgb, var(--paper) 72%, var(--ink)); }
+[data-edition=press] .myth-name:focus-visible { outline-color: var(--paper); }
+/* Single Line: one hairline, no box. */
+[data-edition=line] .myth-card {
+  border: 0;
+  border-left: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+[data-edition=line] .myth-card::after { display: none; }
+
+/* ---------- Page chat: the Home chat box under each page header ---------- */
+.page-chat { margin-block: 1.6rem 2rem; text-align: left; }
+article > header .page-chat { margin-bottom: 0; }
+/* No bio here: only the input until a question is sent, then room for the thread. */
+.page-chat .demo-bio { min-height: 0; padding-top: 3rem; }
+.page-chat :is(.demo[data-active=true] .demo-bio, .journal-chat[data-open=true] .journal-bio) {
+  min-height: min(28rem, 60svh);
+}
+/* The thread replaces the page body while it is open; "Back to …" restores it. */
+.page:has(.page-chat :is(.journal-chat[data-open=true], .demo[data-active=true])) > :not(header, .page-chat, :has(.page-chat)),
+.page:has(.page-chat :is(.journal-chat[data-open=true], .demo[data-active=true])) > article > :not(header) {
+  display: none;
+}

@@ -1,0 +1,43 @@
+---
+// Place one <GitHubIcon sprite /> outside the list, then <GitHubIcon /> in each link.
+interface Props { sprite?: boolean }
+const { sprite = false } = Astro.props;
+---
+{sprite ? (
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <defs>
+      <g id="journal-github" fill="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <!-- A solid ink impression, with separate dry cuts and a wet edge. -->
+        <g class="impression">
+          <path class="github-fill" d="M9 22.7C4.4 21.5.9 17.4.9 12 1 5.6 5.9.9 12.2 1 18.6 1 23.2 6.1 23 12.3c-.1 5-3.3 9-8 10.4-.5.1-.7-.2-.7-.6v-3.4c0-1.1-.4-1.7-.8-2.1 3.1-.4 6.1-1.4 6.1-6 0-1.3-.5-2.5-1.4-3.3.1-.5.6-1.8-.1-3.3-1.4-.1-2.9.9-3.6 1.4a13 13 0 0 0-5.3 0C8.4 4.8 7.1 4 5.8 4c-.6 1.4-.4 2.7-.1 3.3a4.9 4.9 0 0 0-1.4 3.4c0 4.3 2.7 5.5 6 5.9-.4.4-.6.8-.7 1.4-1 .5-2.6.6-3.5-.8-.5-.8-1.4-1.5-2.4-1.3-.4.1-.2.5.3.8 1.7.8 1.1 4 5.5 3v2.4c0 .5-.2.7-.5.6Z" />
+          <path class="cuts" fill="none" stroke="var(--paper)" stroke-width=".85" d="m1.7 13 1.6-1.6M2 15l1.6-1.6m.3 6.4 1.2-1.2m.4 2.5 1.2-1.2m9.5 1.5 5.2-5.2M16 19l5.9-5.9M19.7 13l2.6-2.6" />
+          <path class="pool" d="M1.4 9C1 14 2.6 18.5 7 21l2.5.3v1.6C4 22.5.1 16.7 1.4 9Zm13 11c3.5-.6 7.5-4.9 8-10 .9 5.4-2.7 11.3-8 12.5Z" />
+        </g>
+        <!-- An open contour; the fineliner returns for a second pass. -->
+        <g class="drawing" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 16c3.4-.3 2.1 5.1 7.2 3.5m0 2.6v-3c0-1.4.4-2 1-2.6-4.3-.5-7.4-2.4-7.4-7 0-1.5.6-2.8 1.7-3.9-.4-1.3-.4-2.6.2-4 1.5 0 3 .8 4.3 1.7a14 14 0 0 1 6.1 0c1-.8 2.7-1.7 4.3-1.7.6 1.5.5 2.8.2 4 1.1 1.1 1.6 2.5 1.6 4 0 4.4-3 6.4-7.3 6.9.7.6 1 1.5 1 2.7v2.9" />
+          <path class="return" stroke-width="1.1" d="M5 8.5c-.4 2 .8 4.3 3.2 5.1m9.6-1.1 1-1.8m-1 8 2-2" />
+        </g>
+      </g>
+    </defs>
+  </svg>
+) : (
+  <svg class="github-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
+    <use href="#journal-github" />
+  </svg>
+)}
+<style>
+  /* Custom properties inherit through the <use> shadow tree on edition changes. */
+  .impression { display: var(--gh-print, inline); }
+  .github-fill { opacity: var(--gh-density, 1); }
+  .cuts { display: var(--gh-engrave, none); }
+  .pool { display: var(--gh-wash, none); }
+  .drawing { display: var(--gh-line, none); stroke-width: var(--gh-weight, 2); }
+  .return { display: var(--gh-detail, none); }
+  :global([data-art="atlas"]) .github-icon { --gh-engrave: inline; }
+  :global([data-art="wash"]) .github-icon { --gh-density: .74; --gh-wash: inline; }
+  :global([data-art="fineliner"]) .github-icon,
+  :global([data-art="contour"]) .github-icon { --gh-print: none; --gh-line: inline; }
+  :global([data-art="fineliner"]) .github-icon { --gh-detail: inline; }
+  :global([data-art="contour"]) .github-icon { --gh-weight: 1.65; }
+</style>

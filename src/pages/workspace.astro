@@ -3,8 +3,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { DeskSetup } from "../components/DeskSetup";
 import { HOTSPOT_CONFIG } from "../data/deskHotspots";
 ---
-<BaseLayout title="Workspace" figure="daedalus" wide>
-  <header><h1>Workspace</h1><p>Tools on my desk</p></header>
+<BaseLayout title="Workspace" figure="daedalus" wide description="Explore Andrew Girgis’s desk setup, from his custom PC and monitors to his mechanical keyboard.">
+  <header slot="header"><h1>Workspace</h1><p>Tools on my desk</p></header>
   <DeskSetup client:load className="desk" />
   <ul class="index">
     {Object.values(HOTSPOT_CONFIG).map(item => (

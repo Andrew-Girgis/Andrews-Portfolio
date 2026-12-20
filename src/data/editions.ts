@@ -1,4 +1,4 @@
-export type Figure = "icarus" | "odysseus" | "athena" | "prometheus" | "calliope" | "hermes" | "daedalus" | "sisyphus";
+export type Figure = "icarus" | "odysseus" | "athena" | "prometheus" | "calliope" | "hermes" | "daedalus" | "sisyphus" | "ariadne";
 
 export interface EditionTraits {
   edition: "ink" | "fineliner" | "fresco" | "tide" | "flight" | "press" | "line";
@@ -19,9 +19,9 @@ export const editions = [
   { edition: "line", label: "Single Line", art: "contour", opening: "quote", exit: "flakes", loader: "quill", summary: "fineliner" },
 ] as const satisfies readonly (EditionTraits & { label: string })[];
 
-// Only ink and fineliner have drawings for all eight figures.
+// Only ink and fineliner have drawings for every figure.
 export function traitsForFigure(figure: Figure): EditionTraits[] {
-  const fullRange = ["icarus", "odysseus", "athena", "prometheus", "sisyphus"].includes(figure);
+  const fullRange = ["icarus", "odysseus", "athena", "prometheus", "sisyphus", "ariadne"].includes(figure);
   return editions.map(({ label, art, ...traits }) => ({
     ...traits,
     art: fullRange || art === "fineliner" ? art : "ink",
