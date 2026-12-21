@@ -1,4 +1,4 @@
-export type Figure = "icarus" | "odysseus" | "athena" | "prometheus" | "calliope" | "hermes" | "daedalus" | "sisyphus" | "ariadne";
+export type Figure = "icarus" | "odysseus" | "athena" | "prometheus" | "calliope" | "hermes" | "sisyphus" | "ariadne";
 
 export interface EditionTraits {
   edition: "ink" | "fineliner" | "fresco" | "tide" | "flight" | "press" | "line";

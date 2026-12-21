@@ -34,11 +34,13 @@ figure: odysseus
 ---
 ```
 
-The workspace remains at `/workspace/`. Set `PUBLIC_FEATURE_RESOURCES=true` to build the optional resources route.
+Set `PUBLIC_FEATURE_RESOURCES=true` to build the optional resources route.
+
+Netlify redirects `/workspace` and `/workspace/` to Home. Sierra gets Andrew's desk setup from `api/knowledge/sources/workspace/workspace-setup.md`.
 
 ## Illustrations
 
-The seven editions share five sets of drawings under `public/sketches/`: `ink`, `fineliner`, `atlas`, `wash` and `contour`. Check `traitsForFigure()` in `src/data/editions.ts` for the set each page uses. For example, Fresco uses `atlas` on Home and falls back to `ink` on Workspace.
+The seven editions share five sets of drawings under `public/sketches/`: `ink`, `fineliner`, `atlas`, `wash` and `contour`. Check `traitsForFigure()` in `src/data/editions.ts` for the set each page uses. For example, Fresco uses `atlas` on Home and falls back to `ink` on Resources.
 
 See the original [illustrator prompt and export guide](docs/art-agent/README.md) for drawing technique. The margin images are decorative. A separate button opens a mythology card for Icarus, Sisyphus, Odysseus or Prometheus. Edit the card text in `src/data/mythology.ts`. Include an explanation and accessible text for any diagram that conveys information.
 
