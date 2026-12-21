@@ -7,6 +7,7 @@ import { RagMatchTrace, traceSierraChat } from "./langfuse";
 import { consumeDailyAiBudget } from "./usage-limits";
 import { collectToolCallNames, createChatTools, offeredBooking } from "./chat-tools";
 import { parseSamplePrompt } from "./sample-prompt";
+import { isLocalRequest } from "./turnstile";
 
 const SUPABASE_RAG_TOP_K = 5;
 const SUPABASE_RAG_MATCH_THRESHOLD = 0.3;
@@ -918,7 +919,7 @@ export async function handleChat(c: Context<{ Bindings: Env }>): Promise<Respons
               persistenceAvailable,
               bookingToolAllowed,
               bookingOffered,
-              environment: "production",
+              environment: isLocalRequest(c.req.url) ? "development" : c.env.LANGFUSE_ENVIRONMENT || "production",
             },
           });
 
