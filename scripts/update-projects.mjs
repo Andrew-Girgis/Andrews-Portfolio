@@ -174,10 +174,11 @@ Return ONLY valid JSON (or the word null). No markdown, no explanation.`;
       Authorization: `Bearer ${OPENAI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: "gpt-6-luna",
+      reasoning_effort: "none",
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
-      max_tokens: 600,
+      max_completion_tokens: 600,
     }),
   });
 
