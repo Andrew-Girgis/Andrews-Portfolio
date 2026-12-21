@@ -137,15 +137,21 @@ function loadProjects(source) {
     description: project.subtitle || "Portfolio project",
     source: source.id,
     sourcePath: source.path,
+    // Keep the identity and topics on every chunk, even if a long description splits.
+    header: [
+      `Andrew Girgis portfolio project: ${project.title}`,
+      project.subtitle,
+      ...Object.entries(project.tags || {}).map(([group, tags]) => {
+        const labels = group === "technology" ? tags : tags.map(tag => tag.replaceAll("-", " "));
+        return labels.length ? `${group}: ${labels.join(", ")}` : "";
+      }),
+    ].filter(Boolean).join("\n"),
     content: [
-      `# ${project.title}`,
-      project.subtitle ? `Subtitle: ${project.subtitle}` : "",
       project.description,
       project.status ? `Status: ${project.status}` : "",
       project.link ? `Link: ${project.link}` : "",
       project.githubRepo ? `GitHub repository: ${project.githubRepo}` : "",
       project.featured ? "Featured on the homepage." : "",
-      project.tags ? `Tags: ${Object.values(project.tags).flat().join(", ")}` : "",
     ].filter(Boolean).join("\n\n"),
     metadata: {
       projectId: project.id,
@@ -293,8 +299,9 @@ function chunkDocument(doc) {
     if (chunks.length) chunks[chunks.length - 1] = `${chunks[chunks.length - 1]}\n\n${carry}`;
     else chunks.push(carry);
   }
+  const header = doc.header || `[${doc.type}: ${doc.title}]`;
   return chunks.map((content, index) => {
-    const prefixed = `[${doc.type}: ${doc.title}]\n${content}`;
+    const prefixed = `${header}\n${content}`;
     return {
       id: `chunk_${stableId(doc.id, String(index), prefixed)}`,
       documentId: doc.id,
@@ -340,7 +347,7 @@ function buildSql(documents, chunks) {
   ];
   for (const doc of documents) {
     statements.push(`INSERT INTO knowledge_documents (id, type, title, description, source, source_path, metadata, content_hash) VALUES (${[
-      sqlString(doc.id), sqlString(doc.type), sqlString(doc.title), sqlString(doc.description), sqlString(doc.source), sqlString(doc.sourcePath), sqlString(JSON.stringify(doc.metadata || {})), sqlString(sha256(doc.content)),
+      sqlString(doc.id), sqlString(doc.type), sqlString(doc.title), sqlString(doc.description), sqlString(doc.source), sqlString(doc.sourcePath), sqlString(JSON.stringify(doc.metadata || {})), sqlString(sha256(doc.header ? `${doc.header}\n${doc.content}` : doc.content)),
     ].join(", ")});`);
   }
   for (const chunk of chunks) {
@@ -389,8 +396,7 @@ function pruneStaleVectors(currentIds) {
   console.log(`Deleted ${stale.length} stale vectors.`);
 }
 
-async function main() {
-  ensureDir(GENERATED_DIR);
+export function buildCorpus() {
   const documents = loadDocuments().map((doc) => ({ ...doc, content: normalizeWhitespace(doc.content) }));
   const chunks = [];
   const seenChunkHashes = new Set();
@@ -402,6 +408,12 @@ async function main() {
     }
   }
 
+  return { documents, chunks };
+}
+
+async function main() {
+  ensureDir(GENERATED_DIR);
+  const { documents, chunks } = buildCorpus();
   const embeddings = await embedTexts(chunks.map((chunk) => chunk.content));
   const vectorRows = chunks.map((chunk, index) => ({
     id: chunk.id,
@@ -451,7 +463,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

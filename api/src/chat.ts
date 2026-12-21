@@ -8,10 +8,10 @@ import { consumeDailyAiBudget } from "./usage-limits";
 import { collectToolCallNames, createChatTools, offeredBooking } from "./chat-tools";
 import { parseSamplePrompt } from "./sample-prompt";
 import { isLocalRequest } from "./turnstile";
+import { projectTerms, rankChunks, PROJECT_LIMIT, PROJECT_SOURCE, TOP_K } from "./retrieval";
 
 const SUPABASE_RAG_TOP_K = 5;
 const SUPABASE_RAG_MATCH_THRESHOLD = 0.3;
-const CLOUDFLARE_RAG_TOP_K = 5;
 const MAX_INPUT_CHARS = 2000;
 const RATE_LIMIT_MESSAGES = 10;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -121,7 +121,7 @@ function emptyRagResult(backend: RagBackend): RagRetrievalResult {
       embeddingModel: "cohere/embed-v4.0",
       embeddingDimension: 1024,
       vectorIndex: "sierra-knowledge",
-      topK: CLOUDFLARE_RAG_TOP_K,
+      topK: TOP_K,
       matchThreshold: null,
     }
     : {
@@ -548,23 +548,26 @@ async function retrieveRelevantDocsFromCloudflare(
 
   try {
     const vectorResults = await env.VECTORIZE.query(embedding, {
-      topK: CLOUDFLARE_RAG_TOP_K,
-      returnMetadata: true,
+      topK: TOP_K,
+      returnMetadata: false,
     });
     const vectorMatches = vectorResults.matches || [];
     const ids = vectorMatches.map((match) => match.id).filter(Boolean);
-    if (ids.length === 0) return empty;
-
-    const chunkQueries = ids.map((id) => env.RAG_DB
-      .prepare("SELECT id, document_id, source, title, content, metadata FROM document_chunks WHERE id = ?")
-      .bind(id));
+    const terms = projectTerms(query);
+    const select = "SELECT id, document_id, source, title, content, metadata FROM document_chunks";
+    const chunkQueries = [];
+    if (ids.length) {
+      const placeholders = ids.map(() => "?").join(",");
+      chunkQueries.push(env.RAG_DB.prepare(`${select} WHERE id IN (${placeholders})`).bind(...ids));
+    }
+    if (terms.length) {
+      chunkQueries.push(env.RAG_DB.prepare(`${select} WHERE source = ? ORDER BY source_id LIMIT ?`)
+        .bind(PROJECT_SOURCE, PROJECT_LIMIT));
+    }
+    if (!chunkQueries.length) return empty;
     const chunkResults = await env.RAG_DB.batch<CloudflareChunkRow>(chunkQueries);
     const results = chunkResults.flatMap((result) => result.results || []);
-
-    const chunksById = new Map((results || []).map((row) => [row.id, row]));
-    const orderedChunks = vectorMatches
-      .map((match) => ({ match, chunk: chunksById.get(match.id) }))
-      .filter((item): item is { match: typeof vectorMatches[number]; chunk: CloudflareChunkRow } => Boolean(item.chunk));
+    const orderedChunks = rankChunks(terms, vectorMatches, results);
 
     if (orderedChunks.length === 0) {
       console.warn("Cloudflare RAG vector matches did not resolve to D1 chunks", JSON.stringify({
@@ -575,22 +578,22 @@ async function retrieveRelevantDocsFromCloudflare(
       return empty;
     }
 
-    console.log(`RAG cloudflare: ${orderedChunks.length} results, top score: ${orderedChunks[0]?.match.score?.toFixed(3)}`);
+    console.log(`RAG cloudflare: ${orderedChunks.length} results, ${orderedChunks.filter(item => item.score === undefined).length} keyword-only`);
 
-    const matches = orderedChunks.map(({ match, chunk }) => {
+    const matches = orderedChunks.map(({ score, chunk }) => {
       const metadata = safeJsonObject(chunk.metadata);
       return {
         id: chunk.id,
         documentId: chunk.document_id,
         title: chunk.title || (typeof metadata.title === "string" ? metadata.title : undefined),
         source: chunk.source || (typeof metadata.source === "string" ? metadata.source : undefined),
-        similarity: match.score,
+        similarity: score,
         metadata,
       };
     });
 
     const context = orderedChunks
-      .map(({ match, chunk }, i) => `[Result ${i + 1}] (similarity: ${(match.score || 0).toFixed(3)})\n${chunk.content}`)
+      .map(({ score, chunk }, i) => `[Result ${i + 1}] (${score === undefined ? "keyword match" : `similarity: ${score.toFixed(3)}`})\n${chunk.content}`)
       .join("\n\n");
 
     return { ...empty, context, matches };

@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "lint": "eslint .",
     "knowledge:reindex": "node scripts/reindex-knowledge.mjs",
+    "knowledge:eval": "node --experimental-strip-types scripts/eval-retrieval.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
