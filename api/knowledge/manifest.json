@@ -29,11 +29,12 @@
       "type": "project"
     },
     {
-      "id": "workspace-hotspots",
+      "id": "curated-workspace",
       "enabled": true,
-      "loader": "workspace-data",
-      "path": "src/data/deskHotspots.ts",
-      "type": "workspace"
+      "loader": "directory",
+      "path": "api/knowledge/sources/workspace",
+      "type": "workspace",
+      "include": ["workspace-setup.md"]
     },
     {
       "id": "curated-sierra",

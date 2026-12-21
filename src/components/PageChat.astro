@@ -15,7 +15,6 @@ const page: { prompt?: string; back: string } =
   : path === "/writing/" ? { prompt: "Ask AI about Andrew’s writing.", back: "writing" }
   : path.startsWith("/writing/") ? { prompt: "Ask AI about this article.", back: "article" }
   : path === "/projects/" ? { prompt: "Ask AI about Andrew’s projects.", back: "projects" }
-  // Other pages (Workspace, Resources): "Back to workspace".
   : { back: path.split("/")[1] || "page" };
 const prompt = page.prompt;
 const backLabel = `Back to ${page.back}`;

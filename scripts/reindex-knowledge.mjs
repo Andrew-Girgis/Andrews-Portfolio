@@ -157,29 +157,6 @@ function loadProjects(source) {
   }));
 }
 
-function loadWorkspace(source) {
-  const file = fs.readFileSync(rootPath(source.path), "utf8");
-  const hotspots = evaluateLiteral(extractAssignedValue(file, "export const HOTSPOT_CONFIG"));
-  return [{
-    id: "workspace:desk-hotspots",
-    type: source.type,
-    title: "Andrew's Workspace",
-    description: "Interactive desk setup and equipment details",
-    source: source.id,
-    sourcePath: source.path,
-    content: [
-      "# Andrew's Workspace",
-      ...Object.entries(hotspots).map(([id, product]) => [
-        `## ${product.name}`,
-        product.description,
-        product.link ? `Link: ${product.link}` : "",
-        `Hotspot id: ${id}`,
-      ].filter(Boolean).join("\n")),
-    ].join("\n\n"),
-    metadata: { itemCount: Object.keys(hotspots).length },
-  }];
-}
-
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -247,7 +224,6 @@ function loadDocuments() {
   const docs = [];
   for (const source of manifest.sources.filter((item) => item.enabled)) {
     if (source.loader === "projects-data") docs.push(...loadProjects(source));
-    else if (source.loader === "workspace-data") docs.push(...loadWorkspace(source));
     else if (source.loader === "directory") docs.push(...loadDirectory(source));
     else throw new Error(`Unknown loader: ${source.loader}`);
   }

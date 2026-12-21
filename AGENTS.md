@@ -42,7 +42,6 @@ Use a current Node 22 release to match CI. Install dependencies separately at th
 | `/services/` | S | Sisyphus | `services.astro`: expandable entries for website development and drone photography and videography |
 | `/writing/` | W | Odysseus | `writing/index.astro`: groups `writing/*.md` by category, newest first within each group |
 | `/projects/` | P | Prometheus | `projects.astro`: expandable entries from `src/data/projects.ts`, filtered with `src/data/projectCategories.ts` |
-| `/workspace/` | — | Daedalus | `workspace.astro`: `DeskSetup` (`client:load`) and an equipment list from `src/data/deskHotspots.ts` |
 | `/resources/` | — | Hermes | `[section].astro`: built only when `PUBLIC_FEATURE_RESOURCES` is exactly `"true"` (`src/config/featureFlags.ts`) |
 | 404 | — | Ariadne | `404.astro`: `AriadneLabyrinth.astro`, `noindex`, no chat |
 
@@ -53,7 +52,7 @@ Use a current Node 22 release to match CI. Install dependencies separately at th
 
 ### Journal editions and artwork
 
-- `src/data/editions.ts` defines seven editions (`ink`, `fineliner`, `fresco`, `tide`, `flight`, `press`, `line`). `traitsForFigure()` resolves the art set for each figure. Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Workspace.
+- `src/data/editions.ts` defines seven editions (`ink`, `fineliner`, `fresco`, `tide`, `flight`, `press`, `line`). `traitsForFigure()` resolves the art set for each figure. Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Resources.
 - `src/components/Editions.astro` sets the `<html>` data attributes before first paint. It tries a valid `?edition=` first, then the saved `journal-edition` in `localStorage`, then Manuscript. The picker updates the URL and emits `journal:edition`. `data-mode` defaults to light; `theme` stores the mode separately.
 - `src/styles/journal.css` defines paper, ink, type (Bodoni Moda) and layout. `src/styles/editorial.css` styles the bio and articles. PostCSS runs Autoprefixer, not Tailwind (`postcss.config.js`). `SummaryActions.css` uses `public/fonts/handwriting.woff2` for copy feedback.
 - `Margins.astro` renders decorative, `aria-hidden` artwork from `public/sketches/`. It checks for optional MP4s in `motion/` at build time. `src/lib/diagram-video.ts` handles playback, edition changes and reduced motion.
@@ -86,7 +85,7 @@ The old React entry points, underscore pages and ASCII hero are gone. `src/compo
   - The client side is `src/lib/turnstile.ts` (an interaction-only widget) plus `sierraFetch` in `sierrachatbot.tsx`, which retries once on `turnstile_required`.
   - Widget: "girg.is Sierra (Spin)", managed mode.
 - The system prompt is in `api/src/system-prompt.ts`. User input, history, page metadata and retrieved content are passed to the model as **untrusted data**. Keep it that way.
-- `api/knowledge/manifest.json` selects curated files in `api/knowledge/sources/**` plus `src/data/projects.ts` and `src/data/deskHotspots.ts`.
+- `api/knowledge/manifest.json` selects curated files in `api/knowledge/sources/**` plus `src/data/projects.ts`. Update Andrew's desk setup in `api/knowledge/sources/workspace/workspace-setup.md`. Only Sierra uses this document.
 
 ## Deployment
 
