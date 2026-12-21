@@ -16,6 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -66,13 +67,26 @@ const ghHeaders = {
   ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
 };
 
+// Retry a dropped connection once, only for read-only GitHub requests.
+// Do not repeat paid metadata requests or retry HTTP errors such as rate limits.
+async function githubGet(url, headers = ghHeaders) {
+  const get = () => fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+  try {
+    return await get();
+  } catch (error) {
+    if (!(error instanceof TypeError) && error.name !== "TimeoutError") throw error;
+    console.warn("GitHub connection failed. Retrying once.");
+    await delay(1000);
+    return get();
+  }
+}
+
 async function fetchGitHubRepos() {
   const repos = [];
   let page = 1;
   while (true) {
-    const res = await fetch(
-      `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&page=${page}&sort=updated`,
-      { headers: ghHeaders }
+    const res = await githubGet(
+      `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&page=${page}&sort=updated`
     );
     if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
     const data = await res.json();
@@ -85,9 +99,9 @@ async function fetchGitHubRepos() {
 
 async function fetchReadme(repo) {
   try {
-    const res = await fetch(
+    const res = await githubGet(
       `https://api.github.com/repos/${GITHUB_USER}/${repo}/readme`,
-      { headers: { ...ghHeaders, Accept: "application/vnd.github.v3.raw" } }
+      { ...ghHeaders, Accept: "application/vnd.github.v3.raw" }
     );
     if (!res.ok) return null;
     const text = await res.text();
@@ -99,24 +113,18 @@ async function fetchReadme(repo) {
 }
 
 async function fetchLanguages(repo) {
-  const res = await fetch(
-    `https://api.github.com/repos/${GITHUB_USER}/${repo}/languages`,
-    { headers: ghHeaders }
-  );
+  const res = await githubGet(`https://api.github.com/repos/${GITHUB_USER}/${repo}/languages`);
   if (!res.ok) return {};
   return res.json();
 }
 
 async function fetchLastCodeCommitDate(repo) {
-  const res = await fetch(
-    `https://api.github.com/repos/${GITHUB_USER}/${repo}/commits?per_page=10`,
-    { headers: ghHeaders }
-  );
+  const res = await githubGet(`https://api.github.com/repos/${GITHUB_USER}/${repo}/commits?per_page=10`);
   if (!res.ok) return null;
   const commits = await res.json();
 
   for (const commit of commits) {
-    const detailRes = await fetch(commit.url, { headers: ghHeaders });
+    const detailRes = await githubGet(commit.url);
     if (!detailRes.ok) continue;
     const detail = await detailRes.json();
     const hasCode = detail.files?.some(

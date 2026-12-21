@@ -1,4 +1,6 @@
 .DS_Store
+# Netlify publishes dist/; do not restore the old GitHub Pages domain file.
+/CNAME
 
 *.md
 
