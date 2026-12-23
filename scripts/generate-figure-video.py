@@ -423,7 +423,7 @@ def prepare(raw, plate, colour, bleed):
     return result
 
 
-def encode(frames, crf, target):
+def encode(frames, crf, target, fps=24):
     count, h, w = frames.shape[:3]
     # Explicit studio-range I420 keeps white at (235,128,128) on all FFmpeg builds.
     yuv = np.stack([cv2.cvtColor(frame, cv2.COLOR_BGR2YUV_I420) for frame in frames])
@@ -440,7 +440,7 @@ def encode(frames, crf, target):
             "-s",
             f"{w}x{h}",
             "-framerate",
-            "24",
+            str(fps),
             "-i",
             "pipe:0",
             "-an",
@@ -471,7 +471,7 @@ def encode(frames, crf, target):
     )
 
 
-def verify(path, frames):
+def verify(path, frames, fps=24):
     count, h, w = frames.shape[:3]
     (video,) = probe(path)
     data = path.read_bytes()
@@ -481,7 +481,7 @@ def verify(path, frames):
         or video["sample_aspect_ratio"] != "1:1"
         or (video["width"], video["height"]) != (w, h)
         or w != 640
-        or float(video["duration"]) != 3
+        or abs(float(video["duration"]) - count / fps) > 1e-3
         or not 0 < data.find(b"moov") < data.find(b"mdat")
         or len(data) > LIMIT
     ):
@@ -505,9 +505,10 @@ def sheets(prefix, actual, ref):
     def small(frame):
         return cv2.resize(frame, dimensions(frame, 240), interpolation=cv2.INTER_AREA)
 
-    tiles = [small(actual[i]) for i in np.linspace(0, 71, 12, dtype=int)]
+    last = len(actual) - 1
+    tiles = [small(actual[i]) for i in np.linspace(0, last, 12, dtype=int)]
     contact = np.vstack([np.hstack(tiles[:6]), np.hstack(tiles[6:])])
-    poses = np.hstack([small(actual[i]) for i in (0, 24, 48, 67, 71)] + [small(ref)]).astype(np.float32) / 255
+    poses = np.hstack([small(actual[i]) for i in (0, last // 3, 2 * last // 3, last - 4, last)] + [small(ref)]).astype(np.float32) / 255
     light = poses * [215, 230, 237]
     dark = 255 - poses * [217, 218, 218]
     proof = np.rint(np.vstack([light, dark])).astype(np.uint8)
