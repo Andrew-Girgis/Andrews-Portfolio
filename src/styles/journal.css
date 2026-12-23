@@ -28,6 +28,21 @@
   --paper: #f3f0e9; --ink: #202026;
   --density: .94;
 }
+/* Blue-black ink on cool layout paper. */
+[data-edition=gesture] {
+  --paper: #f0f1ed; --ink: #252b3b; --night: #1d212b; --light: #e5e8ec;
+  --density: 1; --grain: .07;
+}
+/* Technical pen on smooth white board. */
+[data-edition=stipple] {
+  --paper: #fcfbf8; --ink: #161618; --night: #101012; --light: #f4f2ed;
+  --density: .96; --grain: .03;
+  /* Three rows of dots that thin out as they rise. */
+  --shading:
+    radial-gradient(circle, var(--ink) .95px, transparent 1.35px) 0 calc(100% - 2px) / 5px 3px repeat-x,
+    radial-gradient(circle, var(--ink) .7px, transparent 1.1px) 2px calc(100% - 5px) / 5px 3px repeat-x,
+    radial-gradient(circle, var(--ink) .45px, transparent .85px) 0 calc(100% - 8px) / 5px 3px repeat-x;
+}
 :root[data-mode=dark] {
   color-scheme: dark;
   --paper: var(--night);

@@ -6,6 +6,17 @@
       initial-letter: 2;
       margin-inline-end: .04em;
     }
+    /* Stippling: the cap is solid at the foot and breaks into dots as it rises. */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+      [data-edition=stipple] :is(.home-intro p.bio, article > header + p)::first-letter {
+        color: transparent;
+        background:
+          linear-gradient(to top, var(--ink) 30%, transparent 62%),
+          radial-gradient(circle, var(--ink) .85px, transparent 1.15px) 0 0 / 2.4px 2.4px;
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+    }
   }
 }
 

@@ -175,6 +175,50 @@
   background-color: color-mix(in srgb, var(--ink) 6.5%, var(--paper));
 }
 
+/* 5. Gestural Pen: the field is circled twice with a loose pen. */
+[data-edition=gesture] .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
+  border-color: var(--ink);
+  border-radius: 1.2rem 2.6rem 1.5rem 2.2rem / 2.1rem 1.2rem 2.4rem 1.3rem;
+}
+
+[data-edition=gesture] .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
+  content: "";
+  position: absolute;
+  inset: -4px -5px -3px -6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2.8rem 1.4rem 2.2rem 1.1rem / 1.3rem 2.5rem 1.4rem 2.6rem;
+  rotate: -.4deg;
+  opacity: .62;
+  clip-path: inset(-4px 100% -4px -4px);
+  pointer-events: none;
+}
+
+[data-edition=gesture] .journal-chat :is(form:has(> input.journal-input:focus), button.journal-input:focus-visible)::after {
+  clip-path: inset(-4px);
+}
+
+/* 6. Stippling: the rule breaks into round dots and shading settles along the foot. */
+[data-edition=stipple] .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
+  border-color: transparent;
+  background: var(--shading), var(--paper);
+}
+
+[data-edition=stipple] .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2.5px dotted var(--ink);
+  border-radius: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-edition=stipple] .journal-chat button.journal-input::after { inset: -1px; }
+
+[data-edition=stipple] .journal-chat :is(form:has(> input.journal-input:focus), button.journal-input:focus-visible)::after {
+  opacity: 1;
+}
+
 .journal-verification {
   display: flex;
   justify-content: center;
@@ -290,6 +334,17 @@
   transform: rotate(-14deg);
 }
 [data-opening="asterisk"] [data-speaker="assistant"] .speaker-mark::before { content: "✳"; }
+/* One tapered pen stroke, like the dash that opens a line of dialogue. */
+[data-opening="stroke"] [data-speaker="assistant"][data-prose] { padding-inline-start: 2.5em; }
+[data-opening="stroke"] [data-speaker="assistant"] .speaker-mark::before {
+  content: "";
+  display: block;
+  width: 2em;
+  height: 1.1em;
+  margin-top: .3em;
+  background: var(--ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 22'%3E%3Cpath d='M1 15.5C10 8.4 24 5 39 5.2 26 7 14 10.4 4.6 16.6 15 13.2 24 12 33 12.6 23 13.4 12 15.6 2 20.4 1.4 19.4 4 17 6.4 15.4 4.4 16 2.4 16.6 1 15.5Z'/%3E%3C/svg%3E") left center / contain no-repeat;
+}
 
 .journal-booking > div,
 .journal-booking > div > div {
@@ -342,6 +397,20 @@
   :is([data-edition=ink], :root:not([data-edition])) .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
     transition: transform 200ms cubic-bezier(.22, .75, .22, 1);
   }
+
+  [data-edition=gesture] .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
+    transition: clip-path 260ms cubic-bezier(.3, .6, .2, 1);
+  }
+
+  [data-edition=stipple] .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
+    transition: opacity 180ms ease;
+  }
+
+  [data-opening="stroke"] [data-speaker="assistant"] .speaker-mark::before {
+    animation: pen-stroke 260ms cubic-bezier(.3, .6, .2, 1) both;
+  }
+
+  @keyframes pen-stroke { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
   .journal-thread,
   .journal-chat[data-open="false"] .journal-bio {

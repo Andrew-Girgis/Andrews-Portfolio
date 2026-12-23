@@ -1,7 +1,7 @@
 ---
 // Social links under the Home bio (#56). One geometry per glyph; html[data-art]
 // switches the treatment to match GitHubIcon (#53): a solid seal with the glyph
-// cut out of it (ink, atlas) or an open pen drawing (fineliner).
+// cut out of it (ink, atlas, stipple) or an open pen drawing (fineliner, gesture).
 import GitHubIcon from "./GitHubIcon.astro";
 
 const links = [
@@ -92,6 +92,12 @@ const links = [
 
   :global([data-art="atlas"]) .social-icon { --seal-cuts: inline; }
   :global([data-art="fineliner"]) .social-icon { --seal: none; --glyph-ink: currentColor; --glyph-weight: 2; --strata-weight: 1.1; }
+  /* A thinner, tilted pen. These two art sets style the GitHub icon here too. */
+  :global([data-art="gesture"]) .social-icon { --seal: none; --glyph-ink: currentColor; --glyph-weight: 1.45; --strata-weight: .9; }
+  :global([data-art="gesture"] .social-links svg) { width: 1.42rem; height: 1.42rem; rotate: -5deg; }
+  :global([data-art="gesture"] .social-links .github-icon) { width: 1.2rem; height: 1.2rem; }
+  /* A solid seal inside a ring of dots. Dots inside the seal blur at this size. */
+  :global([data-art="stipple"] .social-links svg) { width: 1.2rem; height: 1.2rem; outline: 1.5px dotted currentColor; outline-offset: 2px; border-radius: 50%; }
   /* Line drawings read lighter than seals, so give them a little more size. */
   :global([data-art="fineliner"]) .social-links svg { width: 1.42rem; height: 1.42rem; }
 
