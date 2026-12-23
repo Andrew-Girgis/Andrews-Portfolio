@@ -24,10 +24,10 @@
   --night: #1c1c1f; --light: #e1dfdb;
   --density: .84; --grain: .08;
 }
-/* Technical pen on smooth white board. */
+/* Technical pen on the same paper as Fresco. */
 [data-edition=stipple] {
-  --paper: #fcfbf8; --ink: #161618; --night: #101012; --light: #f4f2ed;
-  --density: .96; --grain: .03;
+  --paper: #f6eedc; --ink: #161618; --night: #1c1c1f; --light: #f4f2ed;
+  --density: .96; --grain: .08;
   /* Three rows of dots that thin out as they rise. */
   --shading:
     radial-gradient(circle, var(--ink) .95px, transparent 1.35px) 0 calc(100% - 2px) / 5px 3px repeat-x,
