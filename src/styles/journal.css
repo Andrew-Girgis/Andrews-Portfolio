@@ -14,27 +14,19 @@
   --gutter: max(1.25rem, 2.6vw);
   --art-width: min(31vw, 45vh, 510px, calc(50vw - var(--column) / 2 - 10px));
 }
-[data-edition=fineliner], [data-edition=flight] {
+[data-edition=fineliner] {
   --paper: #fbefdb; --ink: #30281f;
+  --night: #24211f; --light: #faebd6;
   --density: .96; --grain: .105;
 }
-[data-edition=fineliner] { --night: #24211f; --light: #faebd6; }
 [data-edition=fresco], [data-edition=press] { --night: #1c1c1f; --light: #e1dfdb; }
 [data-edition=fresco] {
   --paper: #f6eedc; --ink: #322b24;
   --density: .84; --grain: .08;
 }
-[data-edition=tide] {
-  --paper: #eaf0e9; --ink: #20352f; --night: #1c2826; --light: #e1eee7;
-  --density: .78; --grain: .12;
-}
 [data-edition=press] {
   --paper: #f3f0e9; --ink: #202026;
   --density: .94;
-}
-[data-edition=line] {
-  --paper: #faf7f2; --ink: #362934;
-  --density: .88; --grain: .05;
 }
 :root[data-mode=dark] {
   color-scheme: dark;
@@ -175,7 +167,6 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
     --drawing-transform: none;
   }
 }
-[data-art=contour] :is(.solar,.diagram) { opacity: .35; }
 [data-art=atlas] .plate { filter: grayscale(1); }
 [data-mode=dark] :is(.plate, .diagram, .solar) {
   mix-blend-mode: screen;

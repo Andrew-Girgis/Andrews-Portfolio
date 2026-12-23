@@ -52,8 +52,8 @@ Use a current Node 22 release to match CI. Install dependencies separately at th
 
 ### Journal editions and artwork
 
-- `src/data/editions.ts` defines seven editions (`ink`, `fineliner`, `fresco`, `tide`, `flight`, `press`, `line`). `traitsForFigure()` resolves the art set for each figure. Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Resources.
-- `src/components/Editions.astro` sets the `<html>` data attributes before first paint. It tries a valid `?edition=` first, then the saved `journal-edition` in `localStorage`, then Manuscript. The picker updates the URL and emits `journal:edition`. `data-mode` defaults to light; `theme` stores the mode separately.
+- `src/data/editions.ts` defines four editions (`ink`, `fineliner`, `fresco`, `press`). `traitsForFigure()` resolves the art set for each figure. Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Resources.
+- `src/components/Editions.astro` sets the `<html>` data attributes before first paint. It uses `?edition=` if present, otherwise the saved `journal-edition` in `localStorage`. An unknown or retired ID opens Manuscript. The picker updates the URL and emits `journal:edition`. `data-mode` defaults to light; `theme` stores the mode separately.
 - `src/styles/journal.css` defines paper, ink, type (Bodoni Moda) and layout. `src/styles/editorial.css` styles the bio and articles. PostCSS runs Autoprefixer, not Tailwind (`postcss.config.js`). `SummaryActions.css` uses `public/fonts/handwriting.woff2` for copy feedback.
 - `Margins.astro` renders decorative, `aria-hidden` artwork from `public/sketches/`. It checks for optional MP4s in `motion/` at build time. `src/lib/diagram-video.ts` handles playback, edition changes and reduced motion.
 - `MythologyPopups.astro` adds a separate button and popover only for figures in `src/data/mythology.ts`. `src/lib/mythology-popups.ts` positions them against the painted figure and handles hover, clicks and Escape. Keep the trigger outside the artwork. Styles are in `src/styles/nav-mythology.css`.

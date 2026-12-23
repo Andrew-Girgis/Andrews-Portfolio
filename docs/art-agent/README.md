@@ -54,6 +54,8 @@ For the first seven designs the site reflects the source drawing horizontally in
 
 Keep the gesture recognisable between editions. Maintain each medium’s own line weight. Use the existing plate in the matching directory as a reference.
 
+The site uses `ink`, `fineliner` and `atlas`. The other directories belong to earlier or retired designs.
+
 | Directory | Treatment |
 | --- | --- |
 | ink | Graphite construction lines and fine iron gall pen |

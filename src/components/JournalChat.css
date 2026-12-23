@@ -58,17 +58,6 @@
   color: var(--ink);
 }
 
-/* Single Line SVG perimeter trace — hidden on the other 6 editions. */
-.journal-chat .line-trace {
-  display: none;
-  position: absolute;
-  inset: 1px;
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
-  overflow: visible;
-  pointer-events: none;
-}
-
 /* 1. Manuscript (ink) + default fallback: quill calligraphic baseline. */
 :is([data-edition=ink], :root:not([data-edition])) .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
   border-color: transparent;
@@ -164,46 +153,7 @@
   background-color: color-mix(in srgb, var(--ink) 9%, var(--paper));
 }
 
-/* 4. Tide Book: capillary bottom-up watercolor tide (7% L / 8% D) + saturated 2px pill rim. */
-[data-edition=tide] .journal-chat .journal-input {
-  --tide-wash: color-mix(in srgb, var(--ink) 7%, transparent);
-  background-image: linear-gradient(to top, var(--tide-wash), transparent 72%);
-  background-position: bottom;
-  background-size: 100% 0%;
-  background-repeat: no-repeat;
-}
-
-[data-edition=tide][data-mode=dark] .journal-chat .journal-input {
-  --tide-wash: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-
-[data-edition=tide] .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-  background-size: 100% 100%;
-}
-
-/* 5. Flight Notes: 4px solid left caliper bar + 2px dashed flight-track baseline. */
-[data-edition=flight] .journal-chat .journal-input {
-  background-image:
-    linear-gradient(var(--ink), var(--ink)),
-    repeating-linear-gradient(to right, var(--ink) 0 6px, transparent 6px 10px);
-  background-position: bottom left, 4px bottom;
-  background-size: 0 2px, 0% 2px;
-  background-repeat: no-repeat;
-  background-origin: border-box;
-}
-
-[data-edition=flight] .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
-  border-radius: 0 .35rem .35rem 0;
-  border-color: color-mix(in srgb, var(--ink) 32%, var(--paper));
-  border-left-color: var(--ink);
-  border-bottom-color: transparent;
-  box-shadow: inset 3px 0 0 0 var(--ink);
-  background-size: 4px 2px, calc(100% - 4px - .35rem) 2px;
-}
-
-/* 6. Night Press: sharp 2px letterpress galley slug (1px top / 3px bottom Oxford rule). */
+/* 4. Night Press: sharp 2px letterpress galley slug (1px top / 3px bottom Oxford rule). */
 [data-edition=press] .journal-chat .journal-input {
   background-image:
     linear-gradient(var(--ink), var(--ink)),
@@ -223,32 +173,6 @@
 
 [data-edition=press][data-mode=dark] .journal-chat :is(input.journal-input:focus, button.journal-input:focus-visible) {
   background-color: color-mix(in srgb, var(--ink) 6.5%, var(--paper));
-}
-
-/* 7. Single Line: constant-speed unbroken 2px contour trace via SVG pathLength. */
-[data-edition=line] .journal-chat .line-trace {
-  display: block;
-}
-
-[data-edition=line] .journal-chat .line-trace rect {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  rx: calc(1.5rem - 1px);
-  ry: calc(1.5rem - 1px);
-  stroke-dasharray: 101;
-  stroke-dashoffset: 101;
-  opacity: 0;
-}
-
-[data-edition=line] .journal-chat form:has(> input.journal-input:focus) .line-trace rect {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-[data-edition=line] .journal-chat button.journal-input:focus-visible {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
 }
 
 .journal-verification {
@@ -366,15 +290,6 @@
   transform: rotate(-14deg);
 }
 [data-opening="asterisk"] [data-speaker="assistant"] .speaker-mark::before { content: "✳"; }
-[data-opening="quote"] [data-speaker="assistant"][data-prose] { padding-inline-start: 1.7em; }
-[data-opening="quote"] [data-speaker="assistant"] .speaker-mark::before {
-  content: "“";
-  display: block;
-  margin-top: -.12em;
-  font-size: 3.5em;
-  line-height: 1;
-  color: var(--rule);
-}
 
 .journal-booking > div,
 .journal-booking > div > div {
@@ -426,18 +341,6 @@
 
   :is([data-edition=ink], :root:not([data-edition])) .journal-chat :is(form:has(> input.journal-input), button.journal-input)::after {
     transition: transform 200ms cubic-bezier(.22, .75, .22, 1);
-  }
-
-  [data-edition=line] .journal-chat .line-trace rect {
-    transition:
-      stroke-dashoffset 200ms cubic-bezier(.22, .75, .22, 1),
-      opacity 40ms ease 160ms;
-  }
-
-  [data-edition=line] .journal-chat form:has(> input.journal-input:focus) .line-trace rect {
-    transition:
-      stroke-dashoffset 220ms cubic-bezier(.22, .75, .22, 1),
-      opacity 0ms;
   }
 
   .journal-thread,
