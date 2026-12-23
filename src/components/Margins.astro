@@ -24,15 +24,19 @@ if (!ariadne) {
   }
   const skyVideo = motionUrl(diagram);
   if (skyVideo) diagramVideos.sky = skyVideo;
-  const finelinerVideo = motionUrl(`fineliner-${doodle}`);
-  if (finelinerVideo) diagramVideos.fineliner = finelinerVideo;
+  for (const [art, name] of [["fineliner", doodle], ["stipple", diagram]]) {
+    const url = artSets.includes(art as EditionTraits["art"]) && motionUrl(`${art}-${name}`);
+    if (url) diagramVideos[art] = url;
+  }
 }
 const plateArts = Object.keys(plateVideos);
 
 const drawings = artSets.map(art => {
   const folder = `/sketches/${art}`;
   const subject = `--subject:url("${folder}/${figure}.webp")`;
-  const sky = !ariadne && art === "fineliner" ? `--doodle:url("${folder}/${doodle}.webp")` : "";
+  // These two sets redraw the shared diagrams in their own marks.
+  const own = !ariadne && ({ fineliner: doodle, stipple: diagram } as Record<string, string>)[art];
+  const sky = own ? `--doodle:url("${folder}/${own}.webp")` : "";
   const tail = ariadne ? `[data-art="${art}"] [data-tail="${art}"] {display:block}` : "";
   return `[data-art="${art}"] .margins {${subject};${sky}}${tail}`;
 }).join("\n");
@@ -48,6 +52,21 @@ const stars = Array.from({ length: 86 }, (_, i) => {
   const y = (i * i * 17.23 + i * 2.81 + 14) % 100;
   return { x, y, size: i%6 ? (1.4 + i%3 * .5) : 8 + i%11, angle: (i*47)%34-17 };
 }).filter(({x,y}) => (x < 29 || x > 71 || y < 14 || y > 86) && (y > 10 || (x > 20 && x < 90)));
+// Stippling redraws the stars in dots about one pixel wide. Each path is a run of round caps.
+const dotted = artSets.includes("stipple");
+const round = (points: number[][]) => points.map(([x, y]) => `M${+x.toFixed(1)} ${+y.toFixed(1)}h0`).join("");
+const arms = (steps: number[], turn = 0) => round(steps.flatMap(step => [0, 1, 2, 3].map(arm => {
+  const angle = (arm * 90 + turn) * Math.PI / 180;
+  return [step * Math.cos(angle), step * Math.sin(angle)];
+})));
+// Core dots are heavier and closer together. The arms thin out towards the tips.
+const dotStars = [
+  { core: "M0 0h0", arms: arms([2.3, 5]) },
+  { core: "M0 0h0" + arms([1.9]), arms: arms([4, 6.4, 9.2]) + arms([3], 45) },
+  { core: "M0 0h0" + arms([1.8, 3.6]), arms: arms([5.6, 7.9, 10.6, 13.8]) + arms([2.7, 5], 45) },
+];
+// A loose cluster gathers round one of the plain dots.
+const cluster = round([[2, -.9], [-.8, 2.1], [-2.1, -1.2], [1.6, 2.9], [3.9, .7], [-3.8, 1.5], [.2, -3.6], [4.2, -3.8], [-2.6, 5.2], [-6, -2.7]]);
 ---
 <style is:inline set:html={drawings} />
 {plateArts.length > 0 && (
@@ -64,11 +83,18 @@ const stars = Array.from({ length: 86 }, (_, i) => {
   <svg class="stars" width="100%" height="100%">
     <defs>
       <path id="star" d="M0-10 Q.5-1 6.8 0 Q.7 .4 0 10 Q-.4 .8-7.4 0 Q-.6-.4 0-10Z" />
+      {dotted && dotStars.map(({ core, arms }, i) => <g id={`dots${i}`}><path d={core} stroke-width="1.7"/><path d={arms} stroke-width="1.15"/></g>)}
+      {dotted && <path id="cluster" d={cluster} stroke-width="1.15" />}
     </defs>
     {stars.map(({x,y,size,angle}) =>
       size > 5 ? <use href="#star" x={x + "%"} y={y + "%"} style={`transform: rotate(${angle}deg) scale(${size/20});transform-origin:${x}% ${y}%`}/> :
       <circle cx={x + "%"} cy={y + "%"} r={size/2} />
     )}
+    {dotted && <g class="dotted">
+      {stars.map(({x,y,size,angle}, i) => (size > 5 || i%8 === 1) &&
+        <use href={size > 5 ? `#dots${Math.floor((size - 8) / 4)}` : "#cluster"} x={x + "%"} y={y + "%"}
+          style={`transform:rotate(${size > 5 ? angle : angle * 9}deg);transform-origin:${x}% ${y}%`}/>)}
+    </g>}
   </svg>
   <div class="plate" data-figure={figure}
     data-videos={plateArts.length ? JSON.stringify(plateVideos) : undefined}>
@@ -86,5 +112,6 @@ const stars = Array.from({ length: 86 }, (_, i) => {
   {!ariadne && <div class="diagram" data-diagram={diagram} data-doodle={doodle} style={`--sky:url('/sketches/sky/${diagram}.webp')`}
     data-videos={Object.keys(diagramVideos).length ? JSON.stringify(diagramVideos) : undefined}></div>}
   {figure === "icarus" && <img class="solar" alt="" src="/sketches/sky/sun.webp" />}
+  {figure === "icarus" && dotted && <img class="solar dotted" alt="" src="/sketches/stipple/solar.webp" loading="lazy" />}
 </div>
 <script src="../lib/diagram-video.ts"></script>

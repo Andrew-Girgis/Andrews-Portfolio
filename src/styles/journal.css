@@ -154,7 +154,13 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
   opacity: .65;
 }
 /* Both drawings include the sun. Only the square notebook drawing faces left. */
-:is([data-art=atlas], [data-art=fineliner]) .solar { display: none; }
+:is([data-art=atlas], [data-art=fineliner], [data-art=stipple]) .solar { display: none; }
+/* Stippling has its own sun and stars, built from dots. A hidden lazy image is not loaded. */
+html:not([data-art=stipple]) .dotted { display: none; }
+[data-art=stipple] .solar.dotted { display: block; }
+[data-art=stipple] .stars > use { display: none; }
+.stars .dotted { fill: none; stroke: var(--ink); stroke-linecap: round; }
+@media (min-width: 861px) { [data-art=stipple] .stars { opacity: .62; } }
 [data-art=fineliner] .plate {
   aspect-ratio: 1;
   --drawing-transform: none;

@@ -183,7 +183,8 @@ nav[aria-label="Main"] a:focus-visible .key-hint { opacity: 1; transform: transl
   border-radius: 0;
   box-shadow: none;
 }
-[data-edition=stipple] .myth-card[data-compact] { padding-bottom: 1.15rem; }
+/* As tall as Manuscript's card, so it finds the same clear spot beside the figure. */
+[data-edition=stipple] .myth-card[data-compact] { padding-block: .55rem .85rem; }
 [data-edition=stipple] .myth-card::after { background: var(--paper); border-color: var(--ink); border-style: dotted; }
 
 /* ---------- Page chat: the Home chat box under each page header ---------- */
