@@ -29,9 +29,8 @@ const { sprite = false } = Astro.props;
   /* Custom properties inherit through the <use> shadow tree on edition changes. */
   .impression { display: var(--gh-print, inline); }
   .cuts { display: var(--gh-engrave, none); }
-  .drawing { display: var(--gh-line, none); stroke-width: var(--gh-weight, 2); }
+  .drawing { display: var(--gh-line, none); }
   .return { display: var(--gh-detail, none); }
   :global([data-art="atlas"]) .github-icon { --gh-engrave: inline; }
   :global([data-art="fineliner"]) .github-icon { --gh-print: none; --gh-line: inline; --gh-detail: inline; }
-  :global([data-art="gesture"]) .github-icon { --gh-print: none; --gh-line: inline; --gh-detail: inline; --gh-weight: 1.45; }
 </style>

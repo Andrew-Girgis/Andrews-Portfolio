@@ -2,17 +2,15 @@
 # requires-python = ">=3.12,<3.15"
 # dependencies = ["numpy==2.5.5", "opencv-python-headless==5.0.0.93", "scikit-image==0.26.0", "scipy==1.17.0"]
 # ///
-"""Animate the Gestural Pen and Stippling Icarus plates locally, with no paid calls.
+"""Animate the Stippling Icarus plate locally, with no paid calls.
 
 Every frame moves the marks of the finished drawing itself, so the last frame is the plate.
-Stippling moves whole dots: they never blur, scale or fade. Gestural Pen draws each stroke
-outwards from the figure's heart, over a few searching lines, while it climbs. Needs FFmpeg with libx264 and ffprobe.
+The clip moves whole dots: they never blur, scale or fade. Needs FFmpeg with libx264 and ffprobe.
 
-uv run scripts/draw-figure-video.py stipple
-uv run scripts/draw-figure-video.py gesture
+uv run scripts/draw-figure-video.py
 
-Writes <style>.mp4 with contact and proof sheets to ~/.local/share/Andrews-Portfolio/motion-61.
-Review them, then copy the clip to public/sketches/motion/icarus-<style>.mp4.
+Writes stipple.mp4 with contact and proof sheets to ~/.local/share/Andrews-Portfolio/motion-61.
+Review them, then copy the clip to public/sketches/motion/icarus-stipple.mp4.
 """
 
 import argparse
@@ -22,7 +20,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 from skimage.feature import peak_local_max
-from skimage.graph import MCP_Geometric
 from skimage.segmentation import watershed
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,74 +146,16 @@ def stipple(gray, rng):
         yield splat((xs + (x - cx)[who])[seen], (ys + (y - cy)[who])[seen], ink[ys, xs][seen])
 
 
-def curve(points):
-    """Catmull-Rom curve through the points, sampled about twice per pixel."""
-    p = np.array([points[0], *points, points[-1]], float)
-    out = []
-    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
-        u = np.linspace(0, 1, int(2 * np.hypot(*(c - b))) + 2)[:-1, None]
-        out.append(0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u**2 + (3 * b - a - 3 * c + d) * u**3))
-    return np.concatenate(out)
-
-
-# The first lines on the sheet: the line of action, then the reach of each limb.
-SEARCH = (
-    (0.00, ((120, 1440), (330, 1130), (590, 880), (700, 690), (720, 560), (650, 450))),
-    (0.04, ((640, 575), (750, 500), (860, 360), (975, 175))),
-    (0.08, ((560, 560), (440, 420), (330, 230), (70, 30))),
-    (0.16, ((590, 520), (420, 640), (130, 770))),
-    (0.20, ((720, 800), (480, 790), (250, 850), (50, 1050))),
-    (0.26, ((520, 600), (350, 560), (150, 420), (30, 180))),
-    (0.12, ((660, 400), (600, 370), (520, 430), (550, 515), (640, 500), (668, 420), (610, 372))),
-    (0.30, ((700, 860), (560, 1010), (330, 1230), (90, 1350))),
-)
-
-
-def gesture(gray, rng):
-    ink = 255.0 - gray
-    # The pen runs quickly along ink and slowly over blank paper, so each line grows from end to end.
-    uneven = cv2.GaussianBlur(rng.normal(0, 1, gray.shape), (0, 0), 14)
-    cost = np.where(ink > 60, 1.0, 5.0) * np.exp(0.55 * uneven / uneven.std())
-    travel, _ = MCP_Geometric(cost).find_costs([(430, 620), (560, 700), (800, 705)])
-    ys, xs = np.nonzero(ink)
-    drawn = travel[ys, xs]
-    drawn = 2.2 * (drawn / drawn.max()) - 0.3
-    pose = Pose(xs.astype(float), ys.astype(float))
-    lines = []
-    for start, points in SEARCH:
-        path = curve(points)
-        # A second, looser pass beside the first.
-        again = curve(np.array(points) + rng.normal(0, 11, (len(points), 2)))
-        run = np.linspace(0, 1, len(path))
-        weight = 72 * np.sin(np.pi * np.clip(run, 0.02, 0.98)) ** 0.7
-        for dx, dy in ((0, 0), (1, 0), (0, 1)):
-            lines.append((path[:, 0] + dx, path[:, 1] + dy, weight, start + 0.28 * run))
-        run = np.linspace(0, 1, len(again))
-        lines.append((again[:, 0], again[:, 1], 80 * np.sin(np.pi * run), start + 0.12 + 0.28 * run))
-    lx, ly, weight, when = (np.concatenate(v) for v in zip(*lines))
-    search = Pose(lx, ly)
-    for i in range(COUNT - HOLD):
-        t = i / FPS
-        x, y, size = pose.at(t)
-        line = ink[ys, xs] * np.clip((t - drawn) * FPS, 0, 1) * size
-        # The clip opens with the first lines already down. They lift off as the figure replaces them.
-        sx, sy, _ = search.at(t)
-        light = weight * np.clip((t + 0.3 - when) * FPS, 0, 1) * (1 - smooth(0.6, 1.5, t - when))
-        yield splat(np.r_[x, sx], np.r_[y, sy], np.r_[line, light])
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("style", choices=("gesture", "stipple"))
-    style = parser.parse_args().style
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     video.private(WORK)
-    plate, _ = video.load(video.ART / style / "icarus.webp")
+    plate, _ = video.load(video.ART / "stipple/icarus.webp")
     gray = cv2.cvtColor(plate, cv2.COLOR_BGR2GRAY)
     final = cv2.resize(plate, (640, 960), interpolation=cv2.INTER_AREA)
-    moving = {"gesture": gesture, "stipple": stipple}[style](gray, np.random.default_rng(61))
+    moving = stipple(gray, np.random.default_rng(61))
     frames = np.stack([*moving, *[final] * HOLD])
     print(f"Last moving frame differs from the plate by {cv2.absdiff(frames[-HOLD - 1], final).mean():.3f}/255")
-    prefix = WORK / style
+    prefix = WORK / "stipple"
     for crf in range(19, 40):
         video.encode(frames, crf, prefix.with_suffix(".mp4"))
         size = prefix.with_suffix(".mp4").stat().st_size

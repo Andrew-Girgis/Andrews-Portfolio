@@ -19,19 +19,10 @@
   --night: #24211f; --light: #faebd6;
   --density: .96; --grain: .105;
 }
-[data-edition=fresco], [data-edition=press] { --night: #1c1c1f; --light: #e1dfdb; }
 [data-edition=fresco] {
   --paper: #f6eedc; --ink: #322b24;
+  --night: #1c1c1f; --light: #e1dfdb;
   --density: .84; --grain: .08;
-}
-[data-edition=press] {
-  --paper: #f3f0e9; --ink: #202026;
-  --density: .94;
-}
-/* Blue-black ink on cool layout paper. */
-[data-edition=gesture] {
-  --paper: #f0f1ed; --ink: #252b3b; --night: #1d212b; --light: #e5e8ec;
-  --density: 1; --grain: .07;
 }
 /* Technical pen on smooth white board. */
 [data-edition=stipple] {
@@ -100,7 +91,6 @@ header > p { margin-top: .24rem; font-size: .94em; color: var(--muted); }
 }
 .stars { position: absolute; inset: 0; fill: var(--ink); opacity: .47; }
 .stars circle { opacity: .58; }
-[data-edition=press] .stars { display: none; }
 @media (min-width: 861px) {
   .stars { mask-image: linear-gradient(to right, black 0%, black calc(50% - var(--column) / 2 - 40px), transparent calc(50% - var(--column) / 2), transparent calc(50% + var(--column) / 2), black calc(50% + var(--column) / 2 + 40px)); }
 }

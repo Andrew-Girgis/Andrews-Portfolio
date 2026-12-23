@@ -33,13 +33,6 @@ export default function ReplyLoader({ delay }: { delay?: number }) {
           ))}
           <path strokeWidth="2.2" d="M6 7h.2M59 32h.3M43 9h.2M81 27h.1"/>
         </g>
-        {/* Gestural Pen: a wing in six fast strokes. */}
-        <g className="wing">
-          {["M6 34C22 32 38 25 46 12 50 6 57 3 66 3", "M46 12C58 10 74 8 91 3", "M43 17C56 17 72 16 86 12",
-            "M39 22C50 23 64 23 77 20", "M33 26C43 29 54 30 66 28", "M25 30C34 34 43 36 53 35"].map((d, i) => (
-            <path key={d} pathLength="1" d={d} strokeWidth={i ? 1.2 : 1.8} style={{ animationDelay: `${i * 95}ms` }} />
-          ))}
-        </g>
         <g className="stipple" fill="currentColor" stroke="none">
           {feather.map(({ x, y, r, delay }, i) => (
             <circle key={i} cx={x} cy={y} r={r} style={{ animationDelay: `${delay}ms` }} />

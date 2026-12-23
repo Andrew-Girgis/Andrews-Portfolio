@@ -29,16 +29,6 @@ export default function SampleKeycap({ onAccept }: { onAccept: () => void }) {
           <rect className="key-dots" x="2.5" y="3.5" width="41" height="24" rx="5" />
           <path className="key-star" d="M44 0.8l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9Z" />
         </g>
-        {/* Night Press: a solid inked block with a pressed edge. */}
-        <g data-key="press">
-          <rect className="key-block" x="2" y="2" width="44" height="26" rx="3" />
-          <rect className="key-edge" x="4.5" y="4.5" width="39" height="21" rx="1.5" />
-        </g>
-        {/* Gestural Pen: four fast strokes that overshoot the corners, then a second pass. */}
-        <g data-key="gesture">
-          <path d="M1.4 4.6C15 2.4 32 2.1 47 3.4M43.6.9c1.6 8.6 1.9 18 .8 27.4M46.6 25.6C32 27.6 16 28 2.2 26.5M4.8 29C2.7 20 2.6 10.2 4.4 1.2" />
-          <path className="key-second" d="M4 6.2C17 4.4 31 4.2 42 5.2M41.8 23.6C30 25.4 17 25.7 6 24.6" />
-        </g>
         {/* Stippling: a dotted key, shaded at its lower right. */}
         <g data-key="stipple">
           <rect className="key-dots" x="2.5" y="2.5" width="43" height="25" rx="5" />
