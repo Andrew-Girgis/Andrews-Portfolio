@@ -1,7 +1,9 @@
 ---
-// Social links under the Home bio (#56). One geometry per glyph; html[data-art]
-// switches the treatment to match GitHubIcon (#53): a solid seal with the glyph
-// cut out of it (ink, atlas, stipple) or an open pen drawing (fineliner).
+// Social links under the Home bio (#56). The row mirrors "Ask your AI" above the bio
+// and shares its label, side rules and layout in SummaryActions.css.
+// One geometry per glyph; html[data-art] switches the treatment to match GitHubIcon
+// (#53): a solid seal with the glyph cut out of it (ink, atlas, stipple) or an open
+// pen drawing (fineliner).
 import GitHubIcon from "./GitHubIcon.astro";
 
 const links = [
@@ -10,7 +12,6 @@ const links = [
   { name: "Email", label: "Email Andrew", href: "mailto:andrew_girgis@hotmail.com", glyph: "email" },
   { name: "GitHub", label: "Andrew on GitHub", href: "https://github.com/andrew-girgis", glyph: "github" },
   { name: "Kaggle", label: "Andrew on Kaggle", href: "https://www.kaggle.com/andrewagirgis", glyph: "kaggle" },
-  { name: "StrataScratch", label: "Andrew on StrataScratch", href: "https://platform.stratascratch.com/user/AndrewGirgis", glyph: "stratascratch" },
 ];
 ---
 <GitHubIcon sprite />
@@ -35,43 +36,38 @@ const links = [
     <g id="social-kaggle">
       <path d="M8.6 5.9v12.3m7.2-10.5-5.4 5.2m1-1 4.8 6.3" />
     </g>
-    <g id="social-stratascratch">
-      <path d="M16.3 8.5c-.9-1.3-2.4-2-4.3-2-2.3 0-3.8 1.2-3.8 2.8 0 3.6 7.9 1.9 7.9 5.6 0 1.7-1.7 2.9-4.2 2.9-2 0-3.5-.8-4.4-2.1" />
-      <path class="strata" d="M5.6 12h3.2m6.4 0h3.2" />
-    </g>
   </defs>
 </svg>
-<ul class="social-links" aria-label="Andrew elsewhere">
-  {links.map(({ name, label, href, glyph }) => {
-    const external = !href.startsWith("mailto:");
-    return (
-      <li>
-        <a href={href} aria-label={label} title={name} data-social={glyph}
-          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-          {glyph === "github" ? <GitHubIcon /> : (
-            <svg class="social-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
-              <use class="social-seal" href="#social-seal" />
-              <use class="social-glyph" href={`#social-${glyph}`} />
-            </svg>
-          )}
-        </a>
-      </li>
-    );
-  })}
-</ul>
+<div class="social-row">
+  <span class="summary-label" id="social-label">Connect</span>
+  <ul class="social-links" aria-labelledby="social-label">
+    {links.map(({ name, label, href, glyph }) => {
+      const external = !href.startsWith("mailto:");
+      return (
+        <li>
+          <a href={href} aria-label={label} title={name} data-social={glyph}
+            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            {glyph === "github" ? <GitHubIcon /> : (
+              <svg class="social-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
+                <use class="social-seal" href="#social-seal" />
+                <use class="social-glyph" href={`#social-${glyph}`} />
+              </svg>
+            )}
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</div>
 <style>
+  .social-row { position: relative; margin-top: 1.05rem; }
   .social-links {
-    --count: 6;
+    grid-area: icons;
     display: flex;
-    justify-content: center;
-    gap: clamp(0px, (100cqi - var(--count) * 44px) / (var(--count) - 1), .55rem);
-    margin: 1.05rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--muted);
   }
-  /* Drop-cap editions align the bio left, so the row follows it. */
-  :global([data-opening="cap"]) .social-links { justify-content: flex-start; margin-inline-start: -10px; }
   .social-links a {
     width: 44px; height: 44px;
     display: grid; place-items: center;
@@ -88,10 +84,9 @@ const links = [
   .seal { fill: currentColor; display: var(--seal, inline); }
   .seal-cuts { stroke: var(--paper); stroke-width: .85; display: var(--seal-cuts, none); }
   .social-glyph { stroke: var(--glyph-ink, var(--paper)); stroke-width: var(--glyph-weight, 2.05); }
-  .strata { stroke-width: var(--strata-weight, 1.3); }
 
   :global([data-art="atlas"]) .social-icon { --seal-cuts: inline; }
-  :global([data-art="fineliner"]) .social-icon { --seal: none; --glyph-ink: currentColor; --glyph-weight: 2; --strata-weight: 1.1; }
+  :global([data-art="fineliner"]) .social-icon { --seal: none; --glyph-ink: currentColor; --glyph-weight: 2; }
   /* A solid seal inside a ring of dots. Dots inside the seal blur at this size. */
   :global([data-art="stipple"] .social-links svg) { width: 1.2rem; height: 1.2rem; outline: 1.5px dotted currentColor; outline-offset: 2px; border-radius: 50%; }
   /* Line drawings read lighter than seals, so give them a little more size. */

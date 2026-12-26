@@ -10,8 +10,8 @@
 :root[data-art=stipple] .index > li:not(:last-child) { border-bottom-color: transparent; background: var(--dot-row); }
 :root[data-art=stipple] .group h2 { --dot-ink: var(--ink); border-bottom-color: transparent; background: var(--dot-row); }
 :root[data-art=stipple] .index dl > div { border-top-color: transparent; background: var(--dot) 1px 0 / 4px 3px repeat-x; }
-:root[data-art=stipple] .summary-actions::before,
-:root[data-art=stipple] .summary-actions::after { height: 3px; background: var(--dot-row); }
+:root[data-art=stipple] :is(.summary-actions, .social-row)::before,
+:root[data-art=stipple] :is(.summary-actions, .social-row)::after { height: 3px; background: var(--dot-row); }
 :root[data-art=stipple] .summary-copy::before { width: 3px; border: 0; background: var(--dot) 0 0 / 3px 4px repeat-y; }
 
 /* Underlines */

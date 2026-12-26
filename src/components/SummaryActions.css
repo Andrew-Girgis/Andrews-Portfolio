@@ -9,6 +9,9 @@
   position: absolute;
   inset: 3.25rem 0 auto;
   height: var(--summary-height);
+}
+/* "Ask your AI" above the bio and "Connect" below it (SocialLinks.astro). */
+:is(.summary-actions, .social-row) {
   display: grid;
   grid-template-areas: "label icons";
   grid-template-columns: max-content max-content;
@@ -52,8 +55,8 @@
   border-left: 1px solid var(--rule);
 }
 
-[data-summary=ink] .summary-actions::before,
-[data-summary=ink] .summary-actions::after {
+[data-summary=ink] :is(.summary-actions, .social-row)::before,
+[data-summary=ink] :is(.summary-actions, .social-row)::after {
   content: "";
   width: min(2vw, 1.6rem);
   height: 1px;
@@ -61,7 +64,7 @@
   position: absolute;
   left: .35rem;
 }
-[data-summary=ink] .summary-actions::after { left: auto; right: .35rem; }
+[data-summary=ink] :is(.summary-actions, .social-row)::after { left: auto; right: .35rem; }
 [data-summary=ink] .summary-label { letter-spacing: .015em; }
 
 [data-summary=fineliner] .summary-label { padding-right: 1.6rem; }
@@ -110,8 +113,8 @@
 /* Reserve the same space for the controls and the confirmation at any text size. */
 @container (max-width: calc(220px + 9rem)) {
   .home-intro :is(.journal-chat, .summary-actions) { --summary-height: 4.75rem; }
-  .summary-actions { grid-template-areas: "label" "icons"; grid-template-columns: auto; justify-items: center; gap: .05rem; }
-  [data-summary=ink] .summary-actions::before, [data-summary=ink] .summary-actions::after { display: none; }
+  :is(.summary-actions, .social-row) { grid-template-areas: "label" "icons"; grid-template-columns: auto; justify-items: center; gap: .05rem; }
+  [data-summary=ink] :is(.summary-actions, .social-row)::before, [data-summary=ink] :is(.summary-actions, .social-row)::after { display: none; }
   [data-summary=fineliner] .summary-label { padding-right: 0; }
   [data-summary=fineliner] .summary-label::after { right: -1.45rem; transform: rotate(35deg); }
 }
