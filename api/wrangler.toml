@@ -3,7 +3,13 @@ main = "src/index.ts"
 compatibility_date = "2026-08-02"
 compatibility_flags = ["nodejs_compat"]
 
+# Keep application errors without a separate request URL log for each invocation.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [vars]
+LANGFUSE_ENVIRONMENT = "production"
 RAG_BACKEND = "cloudflare"
 CAL_USERNAME = "andrew-girgis"
 CAL_EVENT_TYPE_SLUG = "1on1"
@@ -20,6 +26,8 @@ binding = "DB"
 database_name = "sierra-db"
 database_id = "95d85936-4311-4f0f-b1da-e7a96dd41371"
 
+# Only read knowledge here. Local dev needs the chunks for the remote Vectorize
+# index, but session, booking and budget writes must stay on the local DB.
 [[d1_databases]]
 binding = "RAG_DB"
 database_name = "sierra-db"

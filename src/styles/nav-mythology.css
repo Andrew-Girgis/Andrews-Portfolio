@@ -38,10 +38,7 @@ nav[aria-label="Main"] a:focus-visible .key-hint { opacity: 1; transform: transl
 [data-edition=ink] nav .key-hint { border-radius: 50%; min-width: 1.75em; padding-inline: 0; font-style: italic; box-shadow: none; }
 [data-edition=fineliner] nav .key-hint { border-radius: 2px 5px 3px 6px / 6px 3px 5px 2px; box-shadow: 1.5px 1.5px 0 var(--faint); }
 [data-edition=fresco] nav .key-hint { border-style: double; border-width: 3px; padding-block: .16em .14em; box-shadow: none; }
-[data-edition=tide] nav .key-hint { border-radius: 99em; padding-inline: .55em; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); box-shadow: none; }
-[data-edition=flight] nav .key-hint { border-style: dashed; box-shadow: none; }
-[data-edition=press] nav .key-hint { color: var(--paper); background: var(--ink); border-color: var(--ink); box-shadow: none; letter-spacing: .08em; }
-[data-edition=line] nav .key-hint { border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; box-shadow: none; padding-inline: .1em; }
+[data-edition=stipple] nav .key-hint { border: 1.5px dotted var(--ink); border-radius: 50%; min-width: 1.85em; padding-inline: 0; box-shadow: none; }
 
 /* ---------- #58 figure hotspot ---------- */
 .myth-layer {
@@ -178,34 +175,17 @@ nav[aria-label="Main"] a:focus-visible .key-hint { opacity: 1; transform: transl
 [data-edition=fresco] .myth-card { border: 3px double var(--rule); border-radius: 0; box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent); }
 [data-edition=fresco] .myth-card::after { border-color: var(--rule); border-style: solid; }
 [data-edition=fresco] .myth-trait::before { content: "✦ "; letter-spacing: 0; }
-/* Tide Book: a soft wash. */
-[data-edition=tide] .myth-card {
-  border-color: transparent;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
-  box-shadow: 0 12px 34px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-/* Flight Notes: a dashed flight path. */
-[data-edition=flight] .myth-card { border-style: dashed; border-radius: .2rem; box-shadow: 2px 2px 0 var(--faint); }
-[data-edition=flight] .myth-card::after { border-style: dashed; }
-/* Night Press: an inverted letterpress block. */
-[data-edition=press] .myth-card {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
+/* Stippling: a dotted plate, shaded along its foot. */
+[data-edition=stipple] .myth-card {
+  padding-bottom: 1.6rem;
+  background: var(--shading), var(--paper);
+  border: 2px dotted var(--ink);
   border-radius: 0;
   box-shadow: none;
 }
-[data-edition=press] .myth-trait { color: color-mix(in srgb, var(--paper) 72%, var(--ink)); }
-[data-edition=press] .myth-name:focus-visible { outline-color: var(--paper); }
-/* Single Line: one hairline, no box. */
-[data-edition=line] .myth-card {
-  border: 0;
-  border-left: 1px solid var(--ink);
-  border-radius: 0;
-  box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 9%, transparent);
-}
-[data-edition=line] .myth-card::after { display: none; }
+/* As tall as Manuscript's card, so it finds the same clear spot beside the figure. */
+[data-edition=stipple] .myth-card[data-compact] { padding-block: .55rem .85rem; }
+[data-edition=stipple] .myth-card::after { background: var(--paper); border-color: var(--ink); border-style: dotted; }
 
 /* ---------- Page chat: the Home chat box under each page header ---------- */
 .page-chat { margin-block: 1.6rem 2rem; text-align: left; }

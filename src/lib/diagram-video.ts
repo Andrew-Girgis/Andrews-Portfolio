@@ -68,7 +68,7 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
       if (plate && plateUrl) {
         targets.push({ slot: plate, url: plateUrl, label: capitalize(plate.box.dataset.figure || "") });
       }
-      const diagramUrl = art === "fineliner" ? diagram?.videos.fineliner : diagram?.videos.sky;
+      const diagramUrl = diagram?.videos[art] || diagram?.videos.sky;
       if (diagram && wide.matches && diagramUrl) {
         targets.push({ slot: diagram, url: diagramUrl, label: diagramName(diagram.box, art) });
       }

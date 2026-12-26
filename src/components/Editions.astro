@@ -21,8 +21,9 @@ const { bootstrap } = Astro.props;
     const requested = new URLSearchParams(location.search).get("edition");
     const stored = read("journal-edition");
     const find = id => traits.find(record => record.edition === id);
+    // Editions get retired. An old link or saved choice opens the first edition.
     root.dataset.mode = read("theme") === "dark" ? "dark" : "light";
-    apply(find(requested) ?? find(stored) ?? traits[0]);
+    apply(find(requested ?? stored) ?? traits[0]);
 
     document.addEventListener("DOMContentLoaded", () => {
       const controls = document.querySelector(".editions");

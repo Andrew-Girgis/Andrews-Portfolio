@@ -4,6 +4,7 @@ export interface Env {
   LANGFUSE_PUBLIC_KEY: string;
   LANGFUSE_SECRET_KEY: string;
   LANGFUSE_BASE_URL: string;
+  LANGFUSE_ENVIRONMENT?: string;
   RAG_BACKEND?: "supabase" | "cloudflare";
   CAL_API_KEY?: string;
   CAL_COM_API_KEY?: string;

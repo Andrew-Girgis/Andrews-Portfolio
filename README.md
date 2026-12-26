@@ -4,7 +4,7 @@ Use a current Node 22 release. Run `npm ci` followed by `npm run dev` to open th
 
 ## Compare the designs
 
-The arrows at top left cycle through seven journal editions. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Fresco](http://localhost:8080/?edition=fresco) selects an edition on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
+The arrows at top left cycle through four journal editions. Click the name to choose one directly. The moon and sun switch the paper between light and dark. Choices persist locally. A link such as [Fresco](http://localhost:8080/?edition=fresco) selects an edition on load. Edit `src/data/editions.ts` to change the order and `src/styles/journal.css` to adjust paper, ink and type.
 
 ## Try the chat demo
 
@@ -34,11 +34,13 @@ figure: odysseus
 ---
 ```
 
-The workspace remains at `/workspace/`. Set `PUBLIC_FEATURE_RESOURCES=true` to build the optional resources route.
+Set `PUBLIC_FEATURE_RESOURCES=true` to build the optional resources route.
+
+Netlify redirects `/workspace` and `/workspace/` to Home. Sierra gets Andrew's desk setup from `api/knowledge/sources/workspace/workspace-setup.md`.
 
 ## Illustrations
 
-The seven editions share five sets of drawings under `public/sketches/`: `ink`, `fineliner`, `atlas`, `wash` and `contour`. Check `traitsForFigure()` in `src/data/editions.ts` for the set each page uses. For example, Fresco uses `atlas` on Home and falls back to `ink` on Workspace.
+The four editions use four sets of drawings under `public/sketches/`: `ink`, `fineliner`, `atlas` and `stipple`. `stipple` also has its own diagrams, sun and stars, but no Hermes or Ariadne, so Resources and the 404 show the `ink` figure. Check `traitsForFigure()` in `src/data/editions.ts` for the set each page uses. For example, Fresco uses `atlas` on Home and falls back to `ink` on Resources.
 
 See the original [illustrator prompt and export guide](docs/art-agent/README.md) for drawing technique. The margin images are decorative. A separate button opens a mythology card for Icarus, Sisyphus, Odysseus or Prometheus. Edit the card text in `src/data/mythology.ts`. Include an explanation and accessible text for any diagram that conveys information.
 

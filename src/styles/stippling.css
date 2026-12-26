@@ -1,0 +1,58 @@
+/* Stippling: rules, underlines and small icons are built from dots, like the drawings.
+   Text stays plain. Keyed to the art set, so pages that keep the ink figure (404, Resources)
+   keep their own rules. :root outranks the scoped page styles. */
+:root[data-art=stipple] {
+  --dot: radial-gradient(circle, var(--dot-ink, var(--rule)) .8px, transparent 1.25px);
+  --dot-row: var(--dot) 1px 100% / 4px 3px repeat-x;
+}
+
+/* Rules */
+:root[data-art=stipple] .index > li:not(:last-child) { border-bottom-color: transparent; background: var(--dot-row); }
+:root[data-art=stipple] .group h2 { --dot-ink: var(--ink); border-bottom-color: transparent; background: var(--dot-row); }
+:root[data-art=stipple] .index dl > div { border-top-color: transparent; background: var(--dot) 1px 0 / 4px 3px repeat-x; }
+:root[data-art=stipple] :is(.summary-actions, .social-row)::before,
+:root[data-art=stipple] :is(.summary-actions, .social-row)::after { height: 3px; background: var(--dot-row); }
+:root[data-art=stipple] .summary-copy::before { width: 3px; border: 0; background: var(--dot) 0 0 / 3px 4px repeat-y; }
+
+/* Underlines */
+:root[data-art=stipple] a { text-decoration-style: dotted; text-decoration-thickness: 1.5px; }
+:root[data-art=stipple] nav a::after {
+  --dot-ink: var(--ink);
+  height: 7px; bottom: .1rem;
+  background: var(--dot) 0 0 / 4px 4px repeat-x, var(--dot) 2px 3px / 8px 4px repeat-x;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+}
+:root[data-art=stipple] nav a:is([aria-current], :hover)::after { clip-path: inset(0); }
+
+/* Small icons */
+:root[data-art=stipple] .tools svg { stroke-width: 2; stroke-dasharray: 0 2.9; }
+:root[data-art=stipple] .tools .picker svg { stroke-width: 2.4; stroke-dasharray: 0 3.5; }
+:root[data-art=stipple] .index summary::after {
+  --dot-ink: var(--muted);
+  content: ""; top: .75rem; right: .35em;
+  width: 12px; height: 12px;
+  background: var(--dot) 0 4px / 4px 4px repeat-x, var(--dot) 4px 0 / 4px 4px repeat-y;
+}
+:root[data-art=stipple] .index details[open] summary::after { content: ""; background: var(--dot) 0 4px / 4px 4px repeat-x; }
+
+:root[data-art=stipple] :is(.demo-compose, .demo-resume) svg { stroke-width: 1.9; stroke-dasharray: 0 2.7; }
+
+/* Frames */
+/* The question field draws its own ring. */
+:root[data-art=stipple] :focus-visible:not(.journal-input) { outline: 2px dotted var(--ink); }
+:root[data-art=stipple] #proofs [data-proof]:focus { outline-style: dotted; }
+:root[data-art=stipple] :is(#proofs, .summary-note, .journal-booking button) { border: 2px dotted var(--rule); }
+:root[data-art=stipple] #proofs { border-radius: 0; box-shadow: none; }
+:root[data-art=stipple] .scroll-mark::before { background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 3px 4px; }
+
+/* The question field: quiet dots at rest, heavier with shading when focused (JournalChat.css). */
+:root[data-art=stipple] .journal-chat .journal-input:not(:focus) { border-color: transparent; }
+:root[data-art=stipple] .journal-chat :is(form:has(> input.journal-input:not(:focus)), button.journal-input:not(:focus-visible))::after {
+  border-width: 2px;
+  opacity: .62;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-art=stipple] nav a::after { transition: clip-path .24s ease; }
+}

@@ -9,10 +9,10 @@
 .reply-loader > span, .reply-loader svg > g { display: none; }
 [data-loader=quill] .reply-loader .quill,
 [data-loader=constellation] .reply-loader .constellation,
-[data-loader=ripple] .reply-loader .ripple,
+[data-loader=stipple] .reply-loader .stipple,
 [data-loader=flight] .reply-loader .flight { display: inline; }
 .reply-loader .nib { transform: translate(63px,28px); }
-.reply-loader .constellation g path, .reply-loader .ripple path, .reply-loader .plane {
+.reply-loader .constellation g path, .reply-loader .plane {
   transform-origin: center;
   transform-box: fill-box;
 }
@@ -23,7 +23,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-loader=ripple] .reply-loader svg { margin-right: -1em; }
   /* Only the demo knows when the first word will arrive. */
   .reply-loader[data-timed=true] { animation: lift-sketch .16s ease-in forwards; }
   @keyframes lift-sketch { to { opacity: 0; transform: translateY(-2px); } }
@@ -66,21 +65,11 @@
     35%, 75% { opacity: .9; transform: scale(.82); }
   }
 
-  [data-loader=ripple] .ripple .droplet { animation: ink-drop 1.65s ease-in infinite; }
-  [data-loader=ripple] .ripple path:not(.droplet) { animation: ink-ring 1.65s ease-out .55s infinite both; }
-  [data-loader=ripple] .ripple path:nth-of-type(3) { animation-delay: .69s; }
-  [data-loader=ripple] .ripple path:nth-of-type(4) { animation-delay: .83s; }
-  @keyframes ink-drop {
-    0%, 100% { opacity: .65; transform: scale(.42); }
-    18% { opacity: 1; transform: translateY(1px) scale(.8); }
-    34% { opacity: 1; transform: translateY(14px) scale(.8,1); }
-    39%, 87% { opacity: 0; transform: translateY(17px) scale(1.3,.1); }
-    88% { opacity: 0; transform: scale(.15); }
-  }
-  @keyframes ink-ring {
-    0% { transform: scale(.15); opacity: 0; }
-    12% { opacity: 1; }
-    66%, 100% { transform: scale(1.07); opacity: 0; }
+  [data-loader=stipple] .stipple circle { animation: stipple-dot 2.4s linear infinite both; }
+  @keyframes stipple-dot {
+    0% { opacity: 0; }
+    2%, 56% { opacity: 1; }
+    60%, 100% { opacity: 0; }
   }
 
   [data-loader=flight] .flight .plane { animation: paper-glide 1.9s ease-in-out infinite; }

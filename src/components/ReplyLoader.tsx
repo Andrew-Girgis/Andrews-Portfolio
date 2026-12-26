@@ -1,5 +1,15 @@
 import "./ReplyLoader.css";
 
+// A feather in dots: heavier and closer together along the lower vane.
+const feather = Array.from({ length: 92 }, (_, i) => {
+  const along = (i * .618034 + .07) % 1;
+  const across = Math.pow((i * .754878 + .31) % 1, .6) * 2 - 1;
+  const half = 8.5 * Math.sin(Math.PI * Math.pow(along, .75));
+  const x = 7 + along * 82 + across * half * .28;
+  const y = 33 - along * 25 - Math.sin(Math.PI * along) * 5 + across * half;
+  return { x: x.toFixed(1), y: y.toFixed(1), r: (.55 + .4 * (across + 1) / 2).toFixed(2), delay: Math.round(along * 780 + (i * 47) % 160) };
+});
+
 // CSS switches drawings without replacing the live status during a pending reply.
 export default function ReplyLoader({ delay }: { delay?: number }) {
   return (
@@ -23,12 +33,10 @@ export default function ReplyLoader({ delay }: { delay?: number }) {
           ))}
           <path strokeWidth="2.2" d="M6 7h.2M59 32h.3M43 9h.2M81 27h.1"/>
         </g>
-        <g className="ripple">
-          <ellipse cx="38" cy="26" rx="21" ry="4" opacity=".36" />
-          <path className="droplet" d="M38 2Q28 16 38 16 47 16 38 2Z" fill="currentColor"/>
-          <path d="M26 26c3-3 29-3 25 1s-29 3-26-1"/>
-          <path d="M53 21C84 27 44 35 19 30S22 19 41 20"/>
-          <path d="M12 21C-13 31 35 40 65 31 89 23 53 17 43 18"/>
+        <g className="stipple" fill="currentColor" stroke="none">
+          {feather.map(({ x, y, r, delay }, i) => (
+            <circle key={i} cx={x} cy={y} r={r} style={{ animationDelay: `${delay}ms` }} />
+          ))}
         </g>
         <g className="flight" strokeWidth="1.35">
           <path className="trail" strokeDasharray="3 4" d="M2 29C16 29 37 8 24 9S18 47 63 22"/>

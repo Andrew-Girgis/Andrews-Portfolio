@@ -21,10 +21,6 @@
 @keyframes ink-fade {
   to { opacity: 0; transform: translateY(-.45em); }
 }
-[data-exit=smudge] .prompt-exit { animation: charcoal-smudge .42s ease-out both; }
-@keyframes charcoal-smudge {
-  to { opacity: 0; filter: blur(5px); transform: translateX(.85em) skewX(-24deg); }
-}
 [data-exit=flakes] .prompt-exit { animation: clear-prompt .64s both; }
 @keyframes clear-prompt { 0%, 98% { opacity: 1; } to { opacity: 0; } }
 [data-exit=flakes] .prompt-exit > span {
@@ -53,6 +49,8 @@
   height: 11px;
   clip-path: polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%);
 }
+/* Stippling breaks into plain dots, not stars. */
+[data-edition=stipple] .prompt-exit > span:nth-child(odd)::after { width: 4px; height: 4px; clip-path: none; }
 @keyframes prompt-twinkle {
   0%, 100% { transform: translate(-50%,-50%) scale(0); }
   38% { transform: translate(-50%,-50%) scale(1); }
@@ -120,23 +118,15 @@
 [data-edition=ink] .sample-keycap g[data-key=ink],
 [data-edition=fineliner] .sample-keycap g[data-key=fineliner],
 [data-edition=fresco] .sample-keycap g[data-key=fresco],
-[data-edition=tide] .sample-keycap g[data-key=tide],
-[data-edition=flight] .sample-keycap g[data-key=flight],
-[data-edition=press] .sample-keycap g[data-key=press],
-[data-edition=line] .sample-keycap g[data-key=line] { display: inline; }
+[data-edition=stipple] .sample-keycap g[data-key=stipple] { display: inline; }
 
 .sample-keycap g[data-key=ink] path:first-child { stroke-width: 1.5; }
 .sample-keycap .key-second { stroke-width: .7; opacity: .55; }
 .sample-keycap g[data-key=fineliner] { stroke-width: .8; }
 .sample-keycap .key-dots { stroke-width: 1.5; stroke-dasharray: 0 2.6; }
+.sample-keycap g[data-key=stipple] .key-dots { stroke-width: 1.7; stroke-dasharray: 0 2.35; }
+.sample-keycap g[data-key=stipple] .key-shade { stroke-width: 1.3; stroke-dasharray: 0 2.6; }
 .sample-keycap .key-star { fill: currentColor; stroke: none; }
-.sample-keycap .key-wash { fill: currentColor; stroke: none; opacity: .16; }
-.sample-keycap g[data-key=tide] path:last-child { stroke-width: .8; opacity: .6; }
-.sample-keycap g[data-key=flight] { stroke-width: .9; }
-.sample-keycap .key-block { fill: var(--ink); stroke: none; opacity: .82; }
-.sample-keycap .key-edge { stroke: var(--paper); stroke-width: .6; opacity: .55; }
-[data-edition=press] .sample-keycap .keycap-label { color: var(--paper); }
-.sample-keycap g[data-key=line] { stroke-width: 1.2; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sample-keycap { animation: keycap-in .3s ease-out both; }
@@ -144,4 +134,3 @@
 }
 /* Centre the label on the key's top face, which sits above the middle. */
 [data-edition=fineliner] .sample-keycap .keycap-label { transform: translateY(-1.5px); }
-[data-edition=flight] .sample-keycap .keycap-label { transform: translateY(-2.5px); font-size: .64rem; }

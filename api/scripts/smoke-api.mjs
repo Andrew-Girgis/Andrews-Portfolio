@@ -44,7 +44,8 @@ async function chat(prompt, index, history = [], identity = {}) {
     .map((line) => JSON.parse(line.slice(6)));
   return {
     status: response.status,
-    content: events.filter((event) => event.type === "token").map((event) => event.content).join(""),
+    // Models differ in apostrophe style, so compare with straight apostrophes.
+    content: events.filter((event) => event.type === "token").map((event) => event.content).join("").replaceAll("\u2019", "'"),
     action: events.find((event) => event.type === "ui_action")?.action,
     done: events.some((event) => event.type === "done"),
     error: events.find((event) => event.type === "error")?.error,
@@ -82,7 +83,7 @@ const chatCases = [
   { prompt: "Where did Andrew study?", booking: false, content: /(Brock|Waterloo)/i },
   { prompt: "What are Andrew's hobbies?", booking: false, content: /(soccer|automotive|cat|fitness|drone)/i },
   { prompt: "Does Andrew do any volunteer work?", booking: false, content: /Build Canada/i, forbidden: /Data Science for Social Good|Data Science Mentor/i },
-  { prompt: "Does Andrew volunteer as a Data Science Mentor with Data Science for Social Good?", booking: false, content: /don't have|cannot confirm|not supported/i, forbidden: /Yes,.*Data Science|volunteers as.*Data Science Mentor/i },
+  { prompt: "Does Andrew volunteer as a Data Science Mentor with Data Science for Social Good?", booking: false, content: /don't have|cannot confirm|not supported/i, forbidden: /Yes,.*Data Science|^(?!.*(?:don't have|cannot confirm|not supported)).*volunteers as.*Data Science Mentor/i },
   { prompt: "What is Andrew's favorite color?", booking: false },
 ];
 

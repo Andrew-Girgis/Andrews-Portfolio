@@ -54,6 +54,8 @@ For the first seven designs the site reflects the source drawing horizontally in
 
 Keep the gesture recognisable between editions. Maintain each medium’s own line weight. Use the existing plate in the matching directory as a reference.
 
+The site uses `ink`, `fineliner`, `atlas` and `stipple`. The other directories belong to earlier or retired designs.
+
 | Directory | Treatment |
 | --- | --- |
 | ink | Graphite construction lines and fine iron gall pen |
@@ -64,8 +66,11 @@ Keep the gesture recognisable between editions. Maintain each medium’s own lin
 | contour | A few continuous, expressive strokes and open areas |
 | charcoal | Broad shadows, soft edges and traces of the first gesture |
 | fineliner | Airy curls, loose overlapping feather contours, asterisks and breeze loops |
+| stipple | Technical pen dots only. Tone comes from dot spacing, with no outlines or washes |
 | marker | Heavy rounded strokes, open scalloped wings and a simple silhouette |
 
 For [Fineliner](../../public/sketches/fineliner/icarus.webp) and [Marker](../../public/sketches/marker/icarus.webp), use the linked drawing as the style reference. Draw unshaded black outlines on white. Keep the interiors blank. Use a square canvas with the gesture facing left. The layout displays these drawings in their original orientation. Draw the sun directly into the Icarus sketch. Use the same pen for the moon and Saturn.
 
-The four primary subjects have a drawing in each directory under `public/sketches/`. New subjects need ink, fineliner and marker drawings. Add them to the figure types in the layouts and to the main page list in `src/components/Margins.astro` once all nine plates exist. The astronomical studies are decorative and do not represent measured orbits.
+`stipple` has the four main figures, the diagrams (`sphere`, `orbit`, `moon`, `sun`) and `solar`, the small sun beside Icarus. The figures are redraws of the `ink` plates by `fal-ai/nano-banana-pro/edit`, registered to within a pixel or two. The diagrams come from `scripts/stipple-diagrams.py`. When you add a figure, add it to the `drawn` table in `src/data/editions.ts`.
+
+The four primary subjects have a drawing in each of the other directories under `public/sketches/`. New subjects need ink, fineliner and marker drawings. Add them to the figure types in the layouts and to the main page list in `src/components/Margins.astro` once all nine plates exist. The astronomical studies are decorative and do not represent measured orbits.
