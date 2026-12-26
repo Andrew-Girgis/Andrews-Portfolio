@@ -3,6 +3,7 @@ import "../styles/journal.css";
 import { chatDemo } from "../config/chatDemo";
 import Margins from "../components/Margins.astro";
 import Editions from "../components/Editions.astro";
+import Logo from "../components/Logo.astro";
 import MythologyPopups from "../components/MythologyPopups.astro";
 import PageChat from "../components/PageChat.astro";
 import "../styles/nav-mythology.css";
@@ -75,7 +76,7 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
   </head>
   <body>
     <Margins {figure} {traits} />
-    <Editions />
+    <Editions>{!notFound && <Logo />}</Editions>
     <main class:list={["page", {wide}]}><slot name="header" />{chat && <PageChat />}<slot /></main>
     <nav aria-label="Main">
       {pages.map(([label, href, key]) => (

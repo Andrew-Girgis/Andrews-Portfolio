@@ -1,0 +1,27 @@
+/* The logo in the corner. Wide: beside the edition picker. Phone: under it, above the title. */
+.logo {
+  --logo: 56px;
+  position: relative; flex: none; display: block;
+  width: var(--logo); height: var(--logo); margin-right: .9rem;
+  color: var(--ink); border-radius: 4px;
+}
+.logo .head { position: absolute; inset: 0; }
+.logo .head > svg { display: block; width: 100%; height: 100%; max-width: none; fill: currentColor; stroke: none; overflow: visible; }
+.logo:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* Until the script runs, Stippling shows a still of the dots, so solid ink never flashes. */
+[data-art=stipple] .logo:not([data-live]) .head { background: currentColor; mask: url("./logo-dots.svg") center / 100% 100% no-repeat; }
+[data-art=stipple] .logo:not([data-live]) .head > svg { visibility: hidden; }
+/* If the script never arrives, the still logo shows anyway. */
+.logo-wait .logo .head { visibility: hidden; animation: logo-late 0s 4s forwards; }
+@keyframes logo-late { to { visibility: visible; } }
+@media (min-width: 861px) {
+  .logo ~ .editions #proofs {
+    --menu-top: calc(var(--tools-top) + var(--target-height) + 10px);
+    inset-inline-start: calc(var(--gutter) + 56px + .9rem);
+  }
+}
+@media (max-width: 860px) {
+  .logo { position: absolute; margin: 0; top: calc(100% + .7rem); left: max(.2rem, 1.4rem - var(--gutter)); }
+}
+@media (min-width: 541px) and (max-width: 860px) { .logo { --logo: 64px; } }
+@media (max-width: 540px) { .logo { --logo: 52px; } }

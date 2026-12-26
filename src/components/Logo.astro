@@ -1,0 +1,22 @@
+---
+import "../styles/logo.css";
+---
+
+<script is:inline>
+  // The intro plays once per visit. Hide the still logo only when it is about to play.
+  try {
+    if (!sessionStorage.getItem("logo-seen") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sessionStorage.setItem("logo-seen", "1");
+      document.documentElement.classList.add("logo-wait");
+    }
+  } catch {}
+</script>
+<a class="logo" href="/" aria-label="Andrew Girgis, home">
+  <span class="head">
+    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <path fill-rule="evenodd" d="M10 67 Q10 62 7 59 Q2 55 5 49 C0 46 0 39 5 36 C2 30 6 24 12 25 C11 18 16 13 23 15 C25 8 31 7 36 10 C40 5 46 4 51 8 C55 3 62 4 65 10 C72 6 79 10 79 16 C85 15 90 19 89 25 C96 25 99 31 96 37 Q102 43 95 49 Q98 54 93 59 Q90 62 90 67 L85.5 66 C85.5 53 81 46 75 42 Q69 45 65 40 C62 47 53 51 49 42 Q42 45 38 39 Q35 45 28 43 Q25 45 22 44 Q14.5 49 14.5 66 Z"/>
+      <path fill-rule="evenodd" d="M7 64 C12 64 16 57 29 57 C41 57 44 64 47 64 Q50 63 53 64 C56 64 59 57 71 57 C84 57 88 64 93 64 L93 69 Q89.5 70 89 75 C87.5 87 81 93 70 93 C59 93 53 85 53 74 Q53 69 50 69 Q47 69 47 74 C47 85 41 93 30 93 C19 93 12.5 87 11 75 Q10.5 70 7 69 Z M17 74 C17 82 22 88 30 88 C37 88 42 82 42 74 C42 67 37 63 29 63 C21 63 17 67 17 74 Z M83 74 C83 82 78 88 70 88 C63 88 58 82 58 74 C58 67 63 63 71 63 C79 63 83 67 83 74 Z"/>
+    </svg>
+  </span>
+</a>
+<script src="../lib/logo/index.ts"></script>
