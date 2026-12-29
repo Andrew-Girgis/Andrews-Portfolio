@@ -1,5 +1,6 @@
 ---
 import { editions, type EditionTraits } from "../data/editions";
+import { replayEnabled } from "../config/featureFlags";
 interface Props { bootstrap?: EditionTraits[] }
 const { bootstrap } = Astro.props;
 ---
@@ -114,11 +115,13 @@ const { bootstrap } = Astro.props;
         ))}
       </div>
     </div>
-    <button type="button" class="replay" aria-label="Replay sphere animation" title="Replay sphere animation" hidden>
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M4 10a8 8 0 1 1 .6 6M4 4.5V10h5.5" />
-      </svg>
-    </button>
+    {replayEnabled && (
+      <button type="button" class="replay" aria-label="Replay sphere animation" title="Replay sphere animation" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 10a8 8 0 1 1 .6 6M4 4.5V10h5.5" />
+        </svg>
+      </button>
+    )}
     <button class="mode" aria-label="Toggle dark mode" title="Toggle light and dark" aria-pressed="false">
       <svg aria-hidden="true" viewBox="0 0 28 28" class="moon">
         <path d="M20 22.4A10.9 10.9 0 0 1 12.2 3 11 11 0 1 0 23 22.1Z"/>

@@ -2,10 +2,13 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import AriadneCrown from "./AriadneCrown.astro";
+import HomeMarginScript from "./HomeMarginScript.astro";
+import MarginVideoScript from "./MarginVideoScript.astro";
 import type { EditionTraits, Figure } from "../data/editions";
 interface Props { figure: Figure; traits: EditionTraits[] }
 const { figure, traits } = Astro.props;
 const ariadne = figure === "ariadne";
+const liveStipple = figure === "icarus";
 const diagram = ({
   icarus: "sphere", odysseus: "moon", athena: "orbit", prometheus: "sun", sisyphus: "orbit",
 } as Record<string, string>)[figure] || "orbit";
@@ -90,11 +93,11 @@ const cluster = round([[2, -.9], [-.8, 2.1], [-2.1, -1.2], [1.6, 2.9], [3.9, .7]
           style={`transform:rotate(${size > 5 ? angle : angle * 9}deg);transform-origin:${x}% ${y}%`}/>)}
     </g>}
   </svg>
-  <div class="plate" data-figure={figure}
+  <div class="plate" data-figure={figure} data-live-stipple={liveStipple ? "true" : undefined}
     data-videos={plateArts.length ? JSON.stringify(plateVideos) : undefined}></div>
   {ariadne ? <AriadneCrown /> : <div class="diagram" data-diagram={diagram} data-doodle={doodle} style={`--sky:url('/sketches/sky/${diagram}.webp')`}
     data-videos={Object.keys(diagramVideos).length ? JSON.stringify(diagramVideos) : undefined}></div>}
   {figure === "icarus" && <img class="solar" alt="" src="/sketches/sky/sun.webp" />}
   {figure === "icarus" && dotted && <img class="solar dotted" alt="" src="/sketches/stipple/solar.webp" loading="lazy" />}
 </div>
-<script src="../lib/diagram-video.ts"></script>
+{liveStipple ? <HomeMarginScript /> : <MarginVideoScript />}

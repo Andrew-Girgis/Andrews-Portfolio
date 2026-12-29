@@ -12,6 +12,18 @@ interface Target {
   label: string;
 }
 
+export interface VideoController {
+  playVideo: () => void;
+  stopVideo: (preserveHold?: boolean) => void;
+}
+
+export interface MarginVideoHooks {
+  handlesPlayback(): boolean;
+  play(initial: boolean): void | Promise<void>;
+  stop(preserveHold?: boolean): void;
+  bindVideoController(controller: VideoController): void;
+}
+
 function parseVideos(box: HTMLElement | null): VideoMap {
   if (!box?.dataset.videos) return {};
   try {
@@ -37,25 +49,42 @@ function formatLabel(targets: Target[]): string {
   return "";
 }
 
-const plateEl = document.querySelector<HTMLElement>(".margins .plate");
-const diagramEl = document.querySelector<HTMLElement>(".margins .diagram");
-const replay = document.querySelector<HTMLButtonElement>(".tools .replay");
+let initialized = false;
 
-const plateVideos = parseVideos(plateEl);
-const diagramVideos = parseVideos(diagramEl);
+export function initMarginVideos(hooks?: MarginVideoHooks) {
+  if (initialized) return;
+  initialized = true;
 
-const plateSlot: Slot | null = plateEl && Object.keys(plateVideos).length
-  ? { box: plateEl, kind: "plate", videos: plateVideos }
-  : null;
-const diagramSlot: Slot | null = diagramEl && Object.keys(diagramVideos).length
-  ? { box: diagramEl, kind: "diagram", videos: diagramVideos }
-  : null;
+  const plateEl = document.querySelector<HTMLElement>(".margins .plate");
+  const diagramEl = document.querySelector<HTMLElement>(".margins .diagram");
+  const replay = document.querySelector<HTMLButtonElement>(".tools .replay");
 
-if (replay && (plateSlot || diagramSlot)) {
-  setup(plateSlot, diagramSlot, replay);
+  const plateVideos = parseVideos(plateEl);
+  const diagramVideos = parseVideos(diagramEl);
+
+  const plateSlot: Slot | null = plateEl && Object.keys(plateVideos).length
+    ? { box: plateEl, kind: "plate", videos: plateVideos }
+    : null;
+  const diagramSlot: Slot | null = diagramEl && Object.keys(diagramVideos).length
+    ? { box: diagramEl, kind: "diagram", videos: diagramVideos }
+    : null;
+
+  if (plateSlot || diagramSlot) {
+    setup(plateSlot, diagramSlot, replay, hooks);
+  }
 }
 
-function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonElement) {
+// Standalone pages (all pages except Home) auto-initialize immediately.
+if (document.querySelector<HTMLElement>(".margins .plate")?.dataset.liveStipple !== "true") {
+  initMarginVideos();
+}
+
+function setup(
+  plate: Slot | null,
+  diagram: Slot | null,
+  button: HTMLButtonElement | null,
+  hooks?: MarginVideoHooks,
+) {
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const wide = matchMedia("(width > 540px)");
   const active = new Map<HTMLElement, () => void>();
@@ -77,23 +106,30 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
     for (const [box, cancel] of active) {
       if (!boxes.has(box)) cancel();
     }
-    button.hidden = !targets.length;
-    const label = formatLabel(targets);
-    if (label) {
-      button.title = label;
-      button.setAttribute("aria-label", label);
+    if (button) {
+      button.hidden = !targets.length;
+      const label = formatLabel(targets);
+      if (label) {
+        button.title = label;
+        button.setAttribute("aria-label", label);
+      }
     }
     return targets;
   }
 
-  function stop(preserveHold = false) {
+  function stopVideos(preserveHold = false) {
     for (const cancel of active.values()) cancel();
     if (!preserveHold) delete document.documentElement.dataset.plateUntil;
   }
 
-  async function play(initial = false) {
+  function stop(preserveHold = false) {
+    stopVideos(preserveHold);
+    hooks?.stop(preserveHold);
+  }
+
+  async function playVideos(initial = false) {
     const deadline = initial ? (Number(document.documentElement.dataset.plateUntil) || 0) : 0;
-    stop(initial && deadline > performance.now());
+    stopVideos(initial && deadline > performance.now());
     // Keep Replay available even if the initial hold expired before this module ran.
     const targets = update().filter(
       t => !initial || t.slot.kind !== "plate" || performance.now() < deadline
@@ -103,6 +139,18 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
     ));
     // All surviving slots have a decoded frame. Reveal them in the same paint.
     for (const start of starts) start?.();
+  }
+
+  async function play(initial = false) {
+    if (hooks?.handlesPlayback()) {
+      const deadline = initial ? (Number(document.documentElement.dataset.plateUntil) || 0) : 0;
+      stopVideos(initial && deadline > performance.now());
+      update();
+      await hooks.play(initial);
+      return;
+    }
+    hooks?.stop(initial);
+    await playVideos(initial);
   }
 
   function prepare(target: Target, paired: boolean, deadline: number): Promise<(() => void) | undefined> {
@@ -174,8 +222,13 @@ function setup(plate: Slot | null, diagram: Slot | null, button: HTMLButtonEleme
     });
   }
 
-  button.addEventListener("click", () => play());
-  document.addEventListener("journal:edition", () => play());
+  hooks?.bindVideoController({
+    playVideo: () => { void playVideos(false); },
+    stopVideo: (preserveHold = false) => stopVideos(preserveHold),
+  });
+
+  button?.addEventListener("click", () => { void play(false); });
+  document.addEventListener("journal:edition", () => { void play(false); });
   window.addEventListener("pagehide", () => stop());
   // A viewport or preference change can retire one slot without restarting the other.
   wide.addEventListener("change", update);

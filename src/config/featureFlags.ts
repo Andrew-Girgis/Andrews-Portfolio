@@ -5,3 +5,7 @@ const resources = {
 } as const;
 
 export const enabledOptionalSections = import.meta.env.PUBLIC_FEATURE_RESOURCES === "true" ? [resources] : [];
+
+export const replayEnabled =
+  import.meta.env.PUBLIC_FEATURE_REPLAY === "true" ||
+  (import.meta.env.DEV && import.meta.env.PUBLIC_FEATURE_REPLAY !== "false");
