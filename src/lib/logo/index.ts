@@ -6,7 +6,7 @@ import { followField } from "./field";
 const root = document.documentElement;
 
 // The logo is drawn the way the edition draws. Only Stippling needs its own, so only it pays for the dots.
-const dotted = () => root.dataset.art === "stipple";
+const dotted = () => root.dataset.edition === "stipple";
 
 async function start(link: HTMLAnchorElement) {
   const intro = root.classList.contains("logo-wait");
@@ -22,7 +22,7 @@ async function start(link: HTMLAnchorElement) {
     const next = dotted() ? await import("./dots") : null;
     if (!!next === dotted()) body.dress(next);
   };
-  new MutationObserver(dress).observe(root, { attributeFilter: ["data-art"] });
+  new MutationObserver(dress).observe(root, { attributeFilter: ["data-edition"] });
   if (!!dots !== dotted()) dress();
   new MutationObserver(() => head.glint()).observe(root, { attributeFilter: ["data-mode"] });
 

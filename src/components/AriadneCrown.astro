@@ -1,0 +1,30 @@
+---
+// Ariadne's crown, which Dionysus set among the stars: Corona Borealis, plotted from its real
+// coordinates with east to the left, as on a star chart. It takes the diagram's place on the 404.
+// Each star is [x, y, size]. Brighter stars are larger.
+const stars = [
+  [61.6, 12.2, .62], [72.9, 34.8, .74], [57.7, 58.7, 1.2], [39.8, 62.8, .7], [24.7, 65.1, .52], [7.1, 57, .62], [-1.4, 27.3, .46],
+];
+const line = stars.map(([x, y]) => `${x} ${y}`).join("L");
+---
+<svg class="crown" viewBox="-14 0 100 100" focusable="false">
+  <path d={`M${line}`} />
+  {stars.map(([x, y, size], i) => (
+    <use href="#star" transform={`translate(${x} ${y}) rotate(${(i * 47) % 34 - 17}) scale(${size * .52})`} />
+  ))}
+  <text x="36" y="90" text-anchor="middle">Corona Borealis</text>
+</svg>
+<style>
+  .crown {
+    position: absolute;
+    left: 4.5vw; bottom: 17%;
+    width: min(17vw, 26vh, 240px);
+    overflow: visible;
+    fill: var(--ink);
+    opacity: .72;
+  }
+  path { fill: none; stroke: var(--ink); stroke-width: .4; stroke-linecap: round; opacity: .6; }
+  text { font-size: 7.4px; font-style: italic; }
+  :global([data-edition=stipple]) path { stroke-width: .75; stroke-dasharray: 0 2.1; opacity: .8; }
+  @media (max-width: 860px) { .crown { display: none; } }
+</style>

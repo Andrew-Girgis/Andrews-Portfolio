@@ -1,12 +1,146 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import AriadneLabyrinth from "../components/AriadneLabyrinth.astro";
-import "../styles/ariadne.css";
+
+const lead = "M4 5 C24 64 78 22 114 36 C150 50 216 57 241 38";
+// End time, control points and endpoint. Match the tangents at each join.
+const oval = [
+  [.32, [263, 21.28], [235, 5], [208, 6]],
+  [.78, [169.19, 7.44], [144, 26], [155, 45]],
+  [1, [160.26, 54.09], [177, 61], [205, 60]],
+];
+const circled = lead + oval.map(([, a, b, c]) => `C${a} ${b} ${c}`).join("");
 ---
 <BaseLayout title="Page not found" figure="ariadne" noindex notFound chat={false}>
-  <header>
-    <h1>404 · Page not found</h1>
-    <p>Ariadne gave Theseus a thread. This end is yours.</p>
+  <header class="lost">
+    <h1><span class="numeral">404</span> <span class="title">Page not found</span></h1>
+    <p>Ariadne gave Theseus a thread. <span class="reply">Here is yours.</span></p>
   </header>
-  <AriadneLabyrinth />
+  <a class="home" href="/" aria-label="Home">
+    <svg viewBox="0 -16 276 96" aria-hidden="true" focusable="false">
+      <path class="thread animated" d={lead} data-oval={JSON.stringify(oval)} />
+      <path class="thread circled" d={circled} />
+      <path class="needle" transform="translate(241 38) rotate(-37.23)" fill-rule="evenodd"
+        d="M-3 0 Q-3 -2.4 2 -2 C10 -1.2 22 -1.6 34 0 C22 1.6 10 1.2 2 2 Q-3 2.4 -3 0 Z
+           M-1.5 0 C-1.5 -1.5 5 -1.2 5 0 S-1.5 1.5 -1.5 0 Z" />
+      <text x="169" y="38">Home</text>
+    </svg>
+  </a>
 </BaseLayout>
+
+<script>
+  const home = document.querySelector<HTMLAnchorElement>(".lost + .home")!;
+  const thread = home.querySelector<SVGPathElement>(".animated")!;
+  const needle = home.querySelector<SVGPathElement>(".needle")!;
+  const lead = thread.getAttribute("d")!;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const hover = matchMedia("(hover: hover)");
+
+  type Point = [number, number];
+  const oval: [number, Point, Point, Point][] = JSON.parse(thread.dataset.oval!);
+
+  function mix([x, y]: Point, [u, v]: Point, t: number): Point {
+    return [x + (u - x) * t, y + (v - y) * t];
+  }
+
+  function draw(progress: number) {
+    let d = lead;
+    let from: Point = [241, 38];
+    let start = 0;
+    for (const [end, a, b, c] of oval) {
+      if (progress > end) {
+        d += `C${a} ${b} ${c}`;
+        from = c;
+        start = end;
+        continue;
+      }
+      // Split the active cubic at the eye. The last interpolation gives both
+      // the tangent and the tip, without disturbing the preceding dots.
+      const t = (progress - start) / (end - start);
+      const first = mix(from, a, t);
+      const middle = mix(a, b, t);
+      const left = mix(first, middle, t);
+      const right = mix(middle, mix(b, c, t), t);
+      const eye = mix(left, right, t);
+      const angle = Math.atan2(right[1] - left[1], right[0] - left[0]) * 180 / Math.PI;
+      thread.setAttribute("d", progress === 0 ? lead : `${d}C${first} ${left} ${eye}`);
+      needle.setAttribute("transform", `translate(${eye}) rotate(${angle})`);
+      break;
+    }
+  }
+
+  // Reverse the same playhead on exit, even halfway around the oval.
+  let position = 0;
+  let target = 0;
+  let last = 0;
+  let frame = 0;
+  function tick(now: number) {
+    const step = Math.max(0, now - last) / 950;
+    last = now;
+    position = target ? Math.min(1, position + step) : Math.max(0, position - step);
+    draw(position * position * (3 - 2 * position));
+    frame = position === target ? 0 : requestAnimationFrame(tick);
+  }
+  function sync() {
+    target = Number(hover.matches && home.matches(":hover, :focus-visible"));
+    if (!hover.matches || reduced.matches) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      position = target;
+      draw(position);
+    } else if (!frame && position !== target) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  for (const type of ["mouseenter", "mouseleave", "focus", "blur"]) home.addEventListener(type, sync);
+  hover.addEventListener("change", sync);
+  reduced.addEventListener("change", sync);
+  sync();
+</script>
+
+<style>
+  :global(.page) .lost { margin-bottom: 1.65rem; }
+  /* Wrap between the two sentences, not inside them. */
+  .reply { display: inline-block; }
+  .numeral, .title { display: block; }
+  .numeral {
+    width: max-content;
+    margin-left: -.03em;
+    font-size: clamp(6rem, min(24svh, 36vw), 10.5rem);
+    line-height: .95;
+    letter-spacing: -.045em;
+  }
+  .title { margin-top: .55rem; }
+  /* Let the needle sweep into the surrounding space without moving the heading.
+     The original 48px line sits between 16px above and 32px below. */
+  .home {
+    display: block;
+    width: min(276px, 100%);
+    height: 96px;
+    margin-block: -16px -32px;
+    text-decoration: none;
+  }
+  .home svg { display: block; width: 100%; height: 100%; fill: var(--ink); }
+  .home text { font: italic 26px var(--font), Georgia, serif; }
+  /* Select the finished stroke before first paint, even without JavaScript. */
+  @media (hover: hover) {
+    .circled { display: none; }
+  }
+  @media not (hover: hover) {
+    .animated { display: none; }
+    .needle { transform: translate(205px, 60px) rotate(-2.045deg); }
+  }
+  .thread { fill: none; stroke: var(--ink); stroke-width: 1.15; stroke-linecap: round; }
+  :global([data-edition=stipple]) .thread { stroke-width: 1.85; stroke-dasharray: .01 3.45; }
+  /* Stippling: solid at the foot, breaking into dots as it rises, like the drop cap on Home. */
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    :global([data-edition=stipple]) .numeral {
+      color: transparent;
+      background:
+        linear-gradient(to top, var(--ink) 24%, transparent 62%),
+        radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 3.2px 3.2px;
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+</style>

@@ -9,8 +9,8 @@
 .logo .head > svg { display: block; width: 100%; height: 100%; max-width: none; fill: currentColor; stroke: none; overflow: visible; }
 .logo:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 /* Until the script runs, Stippling shows a still of the dots, so solid ink never flashes. */
-[data-art=stipple] .logo:not([data-live]) .head { background: currentColor; mask: url("./logo-dots.svg") center / 100% 100% no-repeat; }
-[data-art=stipple] .logo:not([data-live]) .head > svg { visibility: hidden; }
+[data-edition=stipple] .logo:not([data-live]) .head { background: currentColor; mask: url("./logo-dots.svg") center / 100% 100% no-repeat; }
+[data-edition=stipple] .logo:not([data-live]) .head > svg { visibility: hidden; }
 /* If the script never arrives, the still logo shows anyway. */
 .logo-wait .logo .head { visibility: hidden; animation: logo-late 0s 4s forwards; }
 @keyframes logo-late { to { visibility: visible; } }

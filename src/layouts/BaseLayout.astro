@@ -39,7 +39,7 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
 ---
 
 <!doctype html>
-<html lang="en-CA" {...defaults} data-mode="light" data-not-found={notFound || undefined}>
+<html lang="en-CA" {...defaults} data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -77,19 +77,13 @@ const active = (href: string) => href === "/" ? url.pathname === "/" : (url.path
   </head>
   <body>
     <Margins {figure} {traits} />
-    <Editions>{!notFound && <Logo />}</Editions>
+    <Editions><Logo /></Editions>
     <main class:list={["page", {wide}]}><slot name="header" />{chat && <PageChat />}<slot /></main>
     <nav aria-label="Main">
       {pages.map(([label, href, key]) => (
         <a href={href} aria-current={!notFound && active(href) ? "page" : undefined} aria-keyshortcuts={key}
           data-shortcut={key.toLowerCase()}>
-          {notFound ? (
-            <span class="thread-word">{label}<svg class="thread-stitch" viewBox="0 0 18 8" aria-hidden="true" focusable="false">
-              <path class="needle-cut" d="M.5 4Q1 1 4.5 2Q2 2.5.5 4Z" />
-              <path class="needle-lip" d="M1 5Q2 3.6 4.5 3.3" />
-              <path class="stitch-silk" pathLength="1" d="M2 3Q8 7.8 15 4Q17.6 2 13.8 2.6" />
-            </svg></span>
-          ) : label}<kbd class="key-hint" aria-hidden="true">{key}</kbd>
+          {label}<kbd class="key-hint" aria-hidden="true">{key}</kbd>
         </a>
       ))}
     </nav>
