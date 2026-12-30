@@ -8,6 +8,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   output: "static",
   site: "https://girg.is",
+  server: { allowedHosts: [".ts.net"] },
   integrations: [
     react(),
     // client:afterload: hydrate after the load event (src/lib/client-afterload.ts).
