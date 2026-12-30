@@ -5,6 +5,7 @@
 *.md
 
 !README.md
+!DESIGN.md
 !AGENTS.md
 !CLAUDE.md
 !SECURITY.md

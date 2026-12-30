@@ -52,10 +52,10 @@ Use a current Node 22 release to match CI. Install dependencies separately at th
 
 ### Journal editions and artwork
 
-- `src/data/editions.ts` defines four editions (`ink`, `fineliner`, `fresco`, `stipple`). `traitsForFigure()` resolves the art set for each figure. The `drawn` table lists the figures each set covers; the others fall back to `ink`. `stipple` covers the four main pages; Resources and the 404 keep `ink`. Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Resources.
+- `src/data/editions.ts` defines four editions (`ink`, `fineliner`, `fresco`, `stipple`). `traitsForFigure()` resolves the art set for each figure. The `drawn` table lists the figures each set covers; the others fall back to `ink`. `stipple` covers all six active site figures (the four main pages plus Resources and the 404). Edition IDs and art folders are different: Fresco uses `atlas` on Home but `ink` on Resources.
 - `src/components/Editions.astro` sets the `<html>` data attributes before first paint. It uses `?edition=` if present, otherwise the saved `journal-edition` in `localStorage`. An unknown or retired ID opens Manuscript. The picker updates the URL and emits `journal:edition`. `data-mode` defaults to light; `theme` stores the mode separately.
 - `src/styles/journal.css` defines paper, ink, type (Bodoni Moda) and layout. `src/styles/editorial.css` styles the bio and articles. `src/styles/stippling.css` turns rules, underlines and small icons into dots on pages with `stipple` art. PostCSS runs Autoprefixer, not Tailwind (`postcss.config.js`). `SummaryActions.css` uses `public/fonts/handwriting.woff2` for copy feedback.
-- `Logo.astro` puts the logo in the toolbar on every page. `src/lib/logo/` animates it with GSAP: `brain.ts` decides how the head moves, `head-svg.ts` draws it, and `dots.ts` loads only when `data-edition` is `stipple`. The logo stays dotted even when the figure falls back to ink, as on the 404. The load animation plays once per session. If the resting pose changes, update the still in `Logo.astro` and `src/styles/logo-dots.svg`.
+- `Logo.astro` puts the logo in the toolbar on every page. `src/lib/logo/` animates it with GSAP: `brain.ts` decides how the head moves, `head-svg.ts` draws it, and `dots.ts` loads only when `data-edition` is `stipple`. The logo stays dotted even when a figure falls back to ink. The load animation plays once per session. If the resting pose changes, update the still in `Logo.astro` and `src/styles/logo-dots.svg`.
 - `Margins.astro` renders decorative, `aria-hidden` artwork from `public/sketches/`. It checks for optional MP4s in `motion/` at build time. On the 404, `AriadneCrown.astro` draws the constellation Corona Borealis in place of the diagram. `scripts/stipple-diagrams.py` redraws the `sky/` diagrams in dots and `scripts/draw-figure-video.py` renders every `stipple` clip from the finished drawings. Both run locally, with no paid calls. `src/lib/diagram-video.ts` handles playback, edition changes and reduced motion.
 - `MythologyPopups.astro` adds a separate button and popover only for figures in `src/data/mythology.ts`. `src/lib/mythology-popups.ts` positions them against the painted figure and handles hover, clicks and Escape. Keep the trigger outside the artwork. Styles are in `src/styles/nav-mythology.css`.
 
@@ -111,10 +111,11 @@ The old React entry points, underscore pages and ASCII hero are gone. `src/compo
 
 - **Loose TypeScript on the site** (`noImplicitAny: false`, `strictNullChecks: false`, `noUnusedLocals: false`). ESLint's `@typescript-eslint/no-unused-vars` is off. This is intentional; don't "fix" it by tightening the config.
 - Prefer Astro components for anything that doesn't need client-side JS. Use `client:visible` rather than `client:load` for below-the-fold islands.
+- Read `DESIGN.md` before you change UI, styles, artwork or motion. It covers editions, colour tokens, type, layout, Stippling and the pre-ship checklist. Update it when the design changes.
 - Match the journal aesthetic: use plain headings, the edition's paper and ink tokens, and the artwork in the margins.
 - Canadian context: Toronto time zone, Canadian holidays and Canadian spelling in user-facing copy.
 - Commit messages and PR titles should follow Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`) so Release Please can version releases. Don't bump `package.json` `version` by hand.
-- `.gitignore` ignores `*.md` except `README.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `api/knowledge/**/*.md` and `src/pages/writing/*.md`. A new Markdown file outside these exceptions needs an explicit `!` rule to be tracked.
+- `.gitignore` ignores `*.md` except `README.md`, `DESIGN.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `api/knowledge/**/*.md` and `src/pages/writing/*.md`. A new Markdown file outside these exceptions needs an explicit `!` rule to be tracked.
 
 ## UI checks
 

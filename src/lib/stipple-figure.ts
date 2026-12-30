@@ -67,15 +67,59 @@ const IC_TY_KEYS = [[0, 115], [0.48, 110], [1.06, 56], [1.58, 48], [2.22, 12], [
 const IC_TX_KEYS = [[0, -8], [0.48, -4], [1.06, 8], [1.58, 8], [2.22, 10], [2.74, 0]] as const;
 
 // ============================================================================
-// 2. ODYSSEUS — 2-crest ocean swell, billowing sail/cloak, rolling foam, stars
+// 2. ODYSSEUS — two crashing bow waves, spray and a braced sailor
 // ============================================================================
-const OD_PITCH_KEYS = [[0, 8.2], [0.3, 9.2], [0.7, -1.2], [1.12, -6.4], [1.64, 4.2], [2.12, -2.6], [2.5, 0.5], [2.74, 0]] as const;
-const OD_HEAVE_KEYS = [[0, 44], [0.32, 48], [0.76, -6], [1.2, -38], [1.7, 20], [2.18, -14], [2.54, 2.5], [2.74, 0]] as const;
-const OD_SURGE_KEYS = [[0, -6], [0.32, -8], [0.72, 20], [1.12, 54], [1.64, 2], [2.12, 28], [2.52, 4], [2.74, 0]] as const;
-const OD_SCALE_KEYS = [[0, 0.86], [0.45, 0.875], [1.14, 0.915], [1.7, 0.955], [2.16, 0.972], [2.72, 1]] as const;
-const OD_WIND_KEYS = [[0, 0.95], [0.55, 1.05], [1.1, 1.15], [1.68, 0.85], [2.14, 0.65], [2.54, 0.16], [2.75, 0]] as const;
-const OD_GAZE_KEYS = [[0, -3.2], [0.34, -3.8], [1.16, 2.8], [1.68, -1.8], [2.16, 1.1], [2.74, 0]] as const;
-const OD_FOAM_KEYS = [[0, 0.95], [0.55, 1.05], [1.18, 0.92], [1.72, 0.74], [2.2, 0.45], [2.56, 0.12], [2.75, 0]] as const;
+const OD_PITCH_KEYS = [[0, 1], [0.54, 8.6], [1.13, -5.8], [1.62, 5.3], [2.1, -3.4], [2.48, 0.6], [2.72, 0]] as const;
+const OD_HEAVE_KEYS = [[0, -8], [0.58, 47], [1.17, -46], [1.65, 31], [2.15, -24], [2.49, 4], [2.72, 0]] as const;
+const OD_SURGE_KEYS = [[0, 12], [0.55, -10], [1.12, 67], [1.62, -4], [2.1, 47], [2.56, 3], [2.72, 0]] as const;
+const OD_SCALE_KEYS = [[0, 0.93], [0.55, 0.94], [1.6, 0.965], [2.7, 1]] as const;
+const OD_BRACE_KEYS = [[0, 0.1], [0.58, 1], [0.72, 0.91], [1.2, -0.09], [1.67, 0.69], [2.19, -0.08], [2.66, 0]] as const;
+const OD_WIND_KEYS = [[0, 0.56], [0.55, 1.25], [1.1, 0.76], [1.63, 1.04], [2.16, 0.52], [2.7, 0]] as const;
+const OD_GAZE_KEYS = [[0, 0], [0.56, 4], [1.2, -3], [1.63, 2], [2.14, -4], [2.7, 0]] as const;
+const OD_FOAM_KEYS = [[0, 0.4], [0.63, 1], [1.38, 0.73], [1.74, 1], [2.63, 0]] as const;
+
+// Deterministic Mulberry32 PRNG for reproducible FX across reloads.
+function createRng(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function sprayVertices(count: number): Float32Array {
+  const rand = createRng(0xb0a7);
+  const dots = new Float32Array(count * 16);
+  for (let i = 0; i < count; i++) {
+    const jitter = rand() + rand() - 1;
+    const r = 1.05 + 1.65 * rand();
+    const ink = 0.52 + 0.47 * rand();
+    if (i < 1100) {
+      // Parallel ridges on the wave face. Bias samples toward the curling lip.
+      const ridge = i % 7;
+      const s = 1 - rand() ** 1.18;
+      const width = ridge === 0 ? 42 : 10;
+      dots.set([width * jitter, width * (rand() - 0.5), r, ink, 0, s, ridge], i * 16);
+    } else if (i < 2000) {
+      // A fan of jets: neighbouring drops share launch speed and bearing.
+      const jet = i % 11;
+      // The outer jets clear the silhouette before the wind blows them aft.
+      const outer = jet < 4;
+      const speed = 1 - (outer ? 0.27 : 0.4) * rand();
+      const vx = -(outer ? 35 + 23 * jet + 26 * jitter : jet * 52 + 62 * jitter) * speed;
+      const vy = -((outer ? 1710 : 1500) + 155 * Math.cos(jet * 1.5) + 80 * jitter) * speed;
+      const x = (outer ? 910 - 12 * jet : 826) + jitter * 39;
+      dots.set([x, 1060 + 85 * rand(), r, ink, 1, vx, vy, 0.19 * rand()], i * 16);
+    } else {
+      const lane = i % 5;
+      dots.set([815 + 30 * jitter, 1290 + 32 * lane + 13 * jitter, r, ink,
+        2, rand(), 370 + 50 * lane, lane], i * 16);
+    }
+  }
+  return dots;
+}
 
 // ============================================================================
 // 3. PROMETHEUS — torch ignition -> spark burst -> 2-joint crag stride & flame
@@ -93,17 +137,98 @@ const PR_FLAME_LICK_KEYS = [[0, 1.05], [0.38, 1.3], [1.18, 1.05], [1.95, 0.58], 
 const PR_FLAME_STRETCH_KEYS = [[0, 96], [0.4, -34], [0.85, -12], [1.28, -22], [1.95, -7], [2.74, 0]] as const;
 
 // ============================================================================
-// 4. SISYPHUS — two uphill heaves, weighted slip & brace, boulder contact lock
+// 4. SISYPHUS — two uphill heaves, one slip, rolling stone and loose gravel
 // ============================================================================
-const SI_CLIMB_KEYS = [[0, 102], [0.28, 106], [0.84, 34], [1.26, 68], [2.18, 6], [2.72, 0]] as const;
-const SI_SCALE_KEYS = [[0, 0.858], [0.28, 0.852], [0.84, 0.952], [1.26, 0.908], [2.18, 0.992], [2.72, 1]] as const;
-const SI_ROLL_KEYS = [[0, -9.2], [0.28, -9.8], [0.84, -3.2], [1.26, -7.2], [2.18, -0.6], [2.72, 0]] as const;
-const SI_LEAN_KEYS = [[0, 4.4], [0.28, 5.2], [0.78, -2.0], [1.24, 5.6], [1.92, -2.2], [2.38, 0.7], [2.74, 0]] as const;
-const SI_CROUCH_KEYS = [[0, 9.0], [0.28, 11.5], [0.78, -4.5], [1.24, 13.5], [1.95, -4.5], [2.4, 1.6], [2.74, 0]] as const;
-const SI_FRONT_BEND_KEYS = [[0, 0.7], [0.28, 0.9], [0.78, -0.35], [1.24, 1.0], [1.95, -0.3], [2.4, 0.1], [2.74, 0]] as const;
-const SI_BACK_BEND_KEYS = [[0, 0.65], [0.28, 0.85], [0.78, -0.45], [1.24, 0.95], [1.95, -0.4], [2.4, 0.1], [2.74, 0]] as const;
-const SI_CLOTH_AMP_KEYS = [[0, 0.75], [0.45, 1.05], [0.92, 0.6], [1.32, 1.15], [1.92, 0.85], [2.42, 0.22], [2.75, 0]] as const;
-const SI_CLOTH_DRAG_KEYS = [[0, 0.35], [0.28, 0.15], [0.74, 1.05], [1.22, -0.6], [1.88, 0.95], [2.4, 0.15], [2.75, 0]] as const;
+const SI_RADIUS = 335;
+const SI_START = 165;
+// Spin about the contact normal adds visible turnover without changing the velocity at contact.
+const SI_SPIN_RATIO = Math.sqrt((95 * DEG2RAD * SI_RADIUS / SI_START) ** 2 - 1);
+const SI_TRAVEL_KEYS = [[0, SI_START], [0.17, 171], [0.88, 43], [1.28, 115], [1.39, 112], [2.23, 3], [2.41, 7], [2.73, 0]] as const;
+const SI_LOAD_KEYS = [[0, 0.9], [0.15, 1], [0.72, -0.12], [0.93, 0.05], [1.31, 1.08], [1.46, 0.94], [2.06, -0.16], [2.4, 0.1], [2.73, 0]] as const;
+const SI_LEAN_KEYS = [[0, 5], [0.25, 7], [0.84, -3], [1.15, 1], [1.38, 7], [1.97, -2.5], [2.37, 0.8], [2.73, 0]] as const;
+const SI_GUST_KEYS = [[0, 0.35], [0.56, 1.1], [0.97, 0.46], [1.32, 0.75], [1.81, 1.18], [2.3, 0.55], [2.74, 0]] as const;
+const SI_DRAG_KEYS = [[0, 0.1], [0.52, 1], [0.9, 0.24], [1.25, -0.7], [1.85, 1], [2.74, 0]] as const;
+
+// Distances are measured downhill from each foot's final plant, not from
+// the moving hip. Each foot can hold its ground while the other advances.
+const SI_BACK_STEP_KEYS = [[0, 48], [0.59, 48], [0.97, 8], [1.12, 8], [1.3, 38], [1.76, 38], [2.16, 0]] as const;
+const SI_FRONT_STEP_KEYS = [[0, 151], [0.31, 151], [0.74, 40], [1.13, 40], [1.28, 57], [1.52, 57], [1.88, 0]] as const;
+const SI_BACK_LIFT_KEYS = [[0, 11], [0.59, 11], [0.77, 34], [0.97, 0], [1.3, 8], [1.76, 8], [1.93, 25], [2.16, 0]] as const;
+const SI_FRONT_LIFT_KEYS = [[0, 0], [0.31, 0], [0.5, 43], [0.74, 0], [1.52, 0], [1.68, 32], [1.88, 0]] as const;
+
+function sisyphusPose(t: number) {
+  const climb = keys(t, SI_TRAVEL_KEYS);
+  const scale = 1 - 0.16 * climb / SI_START;
+  const wobble = 4 * Math.sin(climb / 16);
+  const back = keys(t, SI_BACK_STEP_KEYS);
+  const front = keys(t, SI_FRONT_STEP_KEYS);
+  return {
+    climb, scale, wobble,
+    backX: 135 - 0.835 * back, backY: 1340 + 0.55 * back - keys(t, SI_BACK_LIFT_KEYS),
+    frontX: 595 - 0.835 * front, frontY: 1075 + 0.55 * front - keys(t, SI_FRONT_LIFT_KEYS),
+  };
+}
+
+// Grain vertices carry a unit sphere normal in rigA.xyz. Short, broken
+// mineral seams share a tangent; the smaller isolated flecks fill the gaps.
+function stoneVertices(count: number, grainCount: number, random: () => number) {
+  const vertices = new Float32Array(count * 16);
+  const limit = Math.min(grainCount, count);
+  for (let i = 0; i < limit;) {
+    const seam = random() < 0.19;
+    const length = seam ? 8 + Math.floor(random() * 16) : 1;
+    const azimuth = random() * 2 * Math.PI;
+    // Cover the whole sphere, with extra detail on the band that turns into view.
+    const z = random() < 0.42 ? 0.57 + 0.43 * random() : random() * 2 - 1;
+    const ring = Math.sqrt(1 - z * z);
+    const tilt = (random() - 0.62) * 2.5;
+    const size = 1.8 + 1.8 * random();
+    let d = -0.012 * length;
+    for (let j = 0; j < length && i < limit; j++, i++) {
+      d += 0.011 + 0.026 * random();
+      const jitter = 0.021 * Math.sin(j * 0.79) + 0.04 * (random() - 0.5);
+      const x = ring * Math.cos(azimuth) + d * Math.sin(tilt) + jitter;
+      const y = ring * Math.sin(azimuth) - d * Math.cos(tilt);
+      const depth = z + 0.6 * d;
+      const norm = Math.hypot(x, y, depth);
+      vertices.set([0, 0, size * (0.56 + random() * 0.88), seam ? 0.92 : 0.71,
+        x / norm, y / norm, depth / norm, 1], i * 16);
+    }
+  }
+  return vertices;
+}
+
+// Each burst detaches from the animated source at birth. rigA holds
+// downhill speed, acceleration and hop height; rigB holds timing and bounce.
+function impactVertices(count: number) {
+  const random = createRng(0x51f017);
+  const vertices = stoneVertices(count, 1400, random);
+  const impacts = [0.23, 0.55, 0.74, 1.06, 1.24, 1.32, 1.58, 1.88, 2.12] as const;
+  for (let i = 1400; i < count; i++) {
+    const birth = impacts[i % impacts.length] + random() * 0.14;
+    const s = sisyphusPose(birth);
+    const source = random();
+    let x = 580 + 270 * s.scale - 0.835 * s.climb + 0.55 * s.wobble;
+    let y = 1085 - 250 * s.scale + 0.55 * s.climb + 0.835 * s.wobble;
+    if (source < 0.27) {
+      x = s.backX;
+      y = s.backY;
+    } else if (source < 0.55) {
+      x = s.frontX;
+      y = s.frontY;
+    }
+    const offset = 65 * (random() - 0.5);
+    const dust = random() < 0.61;
+    const kick = birth > 1 && birth < 1.5 ? 1.3 : 1;
+    const life = Math.min(2.74 - birth, 0.4 + random() * 0.59);
+    vertices.set([
+      x - 0.835 * offset, y + 0.55 * offset, dust ? 1.2 + 2 * random() : 2 + 3.3 * random(), dust ? 0.5 : 0.93,
+      kick * (55 + 170 * random()), dust ? 48 : 320, kick * (8 + 66 * random()), 0,
+      birth, life, dust ? 1 : 0.48 + random() * 0.14, random() * 23,
+    ], i * 16);
+  }
+  return vertices;
+}
 
 const COMMON_VERT_HEADER = `
 precision highp float;
@@ -111,7 +236,7 @@ precision highp float;
 attribute vec4 a_posSize; // cx, cy, r, alpha
 attribute vec4 a_rigA;    // w0, w1, w2, w3
 attribute vec4 a_rigB;    // w4, flag0, first, arrive
-attribute vec4 a_drift;   // dx, dy, flight, unused
+attribute vec4 a_drift;   // dx, dy, flight, isFx (FX dots use custom rig attributes)
 
 uniform float u_time;
 uniform vec4 u_p0;
@@ -140,6 +265,13 @@ float bendEdge(float v) {
 `;
 
 const COMMON_VERT_FOOTER = `
+  if (emerge <= 0.002 || alphaMul <= 0.002) {
+    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+    gl_PointSize = 0.0;
+    v_alpha = 0.0;
+    return;
+  }
+
   if (u_time < 2.65) {
     bool inside = p.x > 14.0 && p.x < (u_srcSize.x - 14.0) &&
                   p.y > 14.0 && p.y < (u_srcSize.y - 14.0);
@@ -157,7 +289,7 @@ const COMMON_VERT_FOOTER = `
   gl_Position = vec4(ndc, 0.0, 1.0);
 
   float rPx = a_posSize.z * rScale * u_pxScale;
-  float alpha = a_posSize.w * emerge;
+  float alpha = a_posSize.w * emerge * alphaMul;
   float minR = 0.65;
   float rDraw = rPx;
   if (rPx < minR) {
@@ -287,102 +419,124 @@ void main() {
   p += a_drift.xy * left;
 
   float rScale = 0.50 + 0.50 * emerge;
+  float alphaMul = 1.0;
 ${COMMON_VERT_FOOTER}`;
 
 const ODYSSEUS_VERT_SRC = `${COMMON_VERT_HEADER}
 const float PI = 3.14159265;
 const vec2 KEEL = vec2(430.0, 1290.0);
-const vec2 NECK = vec2(580.0, 392.0);
+
+// Ease into the paper margin rather than stacking dots on a clipping line.
+float margin(float x, float size) {
+  float d = min(x, size - x);
+  if (d >= 64.0) return x;
+  float inset = 16.0 + 48.0 * exp((d - 64.0) / 48.0);
+  return x < 64.0 ? inset : size - inset;
+}
+
+vec2 sailor(vec2 q) {
+  float wind = u_p1.y;
+  float brace = u_p1.x;
+  // The forward foot is one plank higher. Pin both soles and the hand on
+  // the scroll; let the elbow give as the shoulders come down and forward.
+  float front = smoothstep(310.0, 500.0, q.x);
+  float ankle = mix(1240.0, 1110.0, front);
+  float free = 1.0 - smoothstep(550.0, 722.0, q.x) * smoothstep(520.0, 738.0, q.y);
+  float body = free * (1.0 - a_rigA.x) * smoothstep(305.0, 455.0, q.y + 0.52 * q.x)
+    * (1.0 - smoothstep(ankle - 375.0, ankle, q.y));
+  float knees = free * smoothstep(710.0, 880.0, q.y) * (1.0 - smoothstep(925.0, ankle, q.y));
+  vec2 p = turn(q, vec2(580.0, 392.0), u_p1.z * a_rigA.w);
+  p += brace * (body * vec2(32.0 - 0.055 * q.y, 88.0) + knees * vec2(mix(-23.0, 40.0, front), 7.0));
+
+  float span = clamp((q.y - 65.0) / 370.0, 0.0, 1.0);
+  float billow = 10.0 * u_time - 4.5 * span;
+  p += wind * a_rigA.x * sin(3.14159265 * span)
+    * vec2(-35.0 + 23.0 * sin(billow) + 6.0 * sin(2.0 * billow), -15.0 * cos(billow));
+  // Travel toward decreasing source x, from the brooch out to the hem.
+  float lash = 11.0 * u_time + q.x / 68.0 - q.y / 165.0;
+  float ripple = 1.8 * lash + q.y / 95.0;
+  p += wind * a_rigA.y * vec2(-24.0 + 13.0 * sin(lash),
+    -0.135 * (q.y - 380.0) + 39.0 * cos(lash) + 9.0 * sin(ripple));
+  p += wind * a_rigB.x * vec2(9.0 * sin(lash), 16.0 * cos(lash));
+  return KEEL + (turn(p, KEEL, u_p0.x) - KEEL) * u_p0.w + u_p0.zy;
+}
 
 void main() {
-  float isStar = a_rigB.y;
-  float first = a_rigB.z;
-  float arrive = a_rigB.w;
-  float tSince = u_time - arrive;
-
-  if (first < 0.5 && tSince < 0.0) {
-    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-    gl_PointSize = 0.0;
-    v_alpha = 0.0;
-    return;
-  }
-
-  float flight = max(a_drift.z, 0.001);
-  float starProg = clamp(tSince / flight, 0.0, 1.0);
-  float bodyEmerge = smoothstep(0.0, 0.20, first > 0.5 ? u_time : tSince);
-  float starEmerge = smoothstep(0.0, 0.50, starProg);
-  float starSin = starProg >= 1.0 ? 0.0 : sin(PI * starProg);
-  float starGlint = starSin * starSin;
-  float emerge = isStar > 0.5 ? starEmerge : bodyEmerge;
-
-  if (emerge <= 0.002) {
-    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-    gl_PointSize = 0.0;
-    v_alpha = 0.0;
-    return;
-  }
-
-  vec2 p0 = a_posSize.xy;
-  vec2 p = p0;
-
-  if (isStar < 0.5) {
-    float sail = a_rigA.x;
-    float cloth = a_rigA.y;
-    float foam = a_rigA.z;
-    float gaze = a_rigA.w;
-    float tunic = a_rigB.x;
-
-    // u_p0 = (pitchRad, heavePx, surgePx, scale), u_p1 = (wind, gazeRad, foamAmp, 0)
-    float pitchRad = u_p0.x;
-    float heavePx = u_p0.y;
-    float surgePx = u_p0.z;
-    float scale = u_p0.w;
-    float wind = u_p1.x;
-    float gazeRad = u_p1.y;
-    float foamAmp = u_p1.z;
-
-    if (foam > 0.5) {
-      float roll = p0.x / 52.0 + u_time * 6.5;
-      p.x = p0.x + foamAmp * (-42.0 + 20.0 * cos(roll));
-      p.y = p0.y + heavePx * 0.40 - foamAmp * (10.0 + 22.0 * sin(roll));
+  vec2 q = a_posSize.xy;
+  vec2 p = q;
+  float emerge = 1.0;
+  float rScale = 1.0;
+  float alphaMul = 1.0;
+  bool fx = a_drift.w > 0.5;
+  if (u_time >= 2.75) {
+    if (fx) emerge = 0.0;
+  } else if (fx) {
+    // Reuse the wall once it has collapsed. The spray has its own clock so
+    // the first plume can still fall as the next wave rolls in underneath it.
+    float age = u_time - u_p2.z;
+    float size = u_p2.w;
+    if (a_rigA.x < 0.5) {
+      float s = a_rigA.y;
+      float ridge = a_rigA.z;
+      float phase = 23.0 * s - 13.0 * age + ridge * 0.7;
+      float lift = smoothstep(-0.32, 0.09, age) * (1.0 - smoothstep(0.13, 0.58, age));
+      float height = 105.0 + size * (420.0 - 17.0 * ridge) * lift;
+      float curl = smoothstep(0.70, 1.0, s);
+      float approach = 210.0 * (1.0 - smoothstep(-0.46, -0.02, age));
+      p.x += 672.0 + approach + 174.0 * sin(2.12 * s) + 14.0 * ridge
+        - 80.0 * curl * lift - 215.0 * max(age - 0.14, 0.0) + 9.0 * sin(phase);
+      p.y += 1428.0 - height * sin(1.94 * s) + 12.0 * cos(phase) + 5.0 * sin(phase * 2.7)
+        + 49.0 * curl * curl * lift;
+      emerge = smoothstep(-0.46, -0.26, age) * (1.0 - smoothstep(0.25, 0.60, age));
+      rScale = (0.78 + 0.36 * s) * size;
+    } else if (a_rigA.x < 1.5) {
+      float second = step(1.62, u_time);
+      float dt = (u_time - mix(0.55, 1.62, second)) / mix(1.0, 0.81, second) - a_rigA.w;
+      float power = mix(1.0, 0.76, second);
+      p += power * (a_rigA.yz * dt + 0.5 * vec2(-380.0, 3440.0) * dt * dt);
+      emerge = smoothstep(0.0, 0.055, dt) * (1.0 - smoothstep(0.53, 0.875, dt));
+      rScale = power * (1.28 - 0.75 * smoothstep(0.25, 0.76, dt));
     } else {
-      float uSail = clamp((p0.y - 65.0) / 360.0, 0.0, 1.0);
-      float belly = sin(PI * clamp(uSail * 0.92 + 0.08, 0.0, 1.0));
-      float leftGuard = smoothstep(32.0, 125.0, p0.x);
-      float sailWave = sin(u_time * 3.6 - uSail * 2.6);
-      float sailLuff = sin(u_time * 6.4 - uSail * 4.4);
-      p.x += sail * wind * (
-        (-28.0 * leftGuard * belly * (0.45 + 0.55 * sailWave))
-        + 14.0 * belly * sailWave
-        + 7.0 * leftGuard * uSail * sailLuff
-      );
-      p.y += sail * wind * (-12.0 * belly * cos(u_time * 3.6 - uSail * 2.2));
-
-      float cPhase1 = p0.x / 72.0 - p0.y / 190.0 + u_time * 5.6;
-      float cPhase2 = p0.x / 38.0 - p0.y / 120.0 + u_time * 9.0;
-      float clothDxRaw = (11.0 * sin(cPhase1) + 3.5 * sin(cPhase2)) * wind * cloth;
-      float clothDx = clothDxRaw < 0.0 ? clothDxRaw * smoothstep(22.0, 85.0, p0.x) : clothDxRaw;
-      float clothDy = (24.0 * cos(cPhase1) + 6.0 * cos(cPhase2)) * wind * cloth;
-      p += vec2(clothDx, clothDy);
-
-      float tPhase = p0.x / 58.0 + p0.y / 135.0 + u_time * 6.2;
-      p += vec2(5.5 * sin(tPhase), 10.5 * cos(tPhase)) * wind * tunic;
-
-      p = turn(p, NECK, gazeRad * gaze);
-      p = turn(p, KEEL, pitchRad);
-      p.x = KEEL.x + (p.x - KEEL.x) * scale + surgePx;
-      p.y = KEEL.y + (p.y + heavePx - KEEL.y) * scale;
+      float run = fract(a_rigA.y + 1.28 * u_time);
+      float curl = 14.0 * run + a_rigA.w - 4.0 * u_time;
+      p.x -= run * a_rigA.z;
+      p.y += 65.0 * run - 41.0 * sin(3.14 * run) + 13.0 * sin(curl) + 6.0 * cos(3.0 * curl);
+      emerge = smoothstep(0.0, 0.12, run) * (1.0 - smoothstep(0.72, 1.0, run))
+        * smoothstep(0.15, 0.57, u_time) * u_p1.w;
     }
-
-    float progress = clamp(tSince / flight, 0.0, 1.0);
-    float oneMinus = 1.0 - progress;
-    float left = first > 0.5 ? 0.0 : (oneMinus * oneMinus * oneMinus);
-    p += a_drift.xy * left;
+    vec2 edge = min(p, u_srcSize - p);
+    emerge *= smoothstep(32.0, 84.0, min(edge.x, edge.y)) * (1.0 - smoothstep(2.43, 2.71, u_time));
+  } else {
+    float isStar = a_rigB.y;
+    float first = a_rigB.z;
+    float arrive = a_rigB.w;
+    float tSince = u_time - arrive;
+    if (first < 0.5 && tSince < 0.0) {
+      emerge = 0.0;
+    } else {
+      float flight = max(a_drift.z, 0.001);
+      float progress = clamp(tSince / flight, 0.0, 1.0);
+      if (isStar > 0.5) {
+        emerge = smoothstep(0.0, 0.50, progress);
+        float starSin = progress >= 1.0 ? 0.0 : sin(PI * progress);
+        rScale = 0.25 + 0.75 * emerge + 0.42 * starSin * starSin;
+      } else {
+        emerge = smoothstep(0.0, 0.20, first > 0.5 ? u_time : tSince);
+        if (a_rigA.z > 0.5) {
+          float roll = p.x / 42.0 + u_time * 10.0;
+          p += u_p1.w * vec2(-45.0 + 21.0 * cos(roll), -37.0 - 27.0 * sin(roll));
+        } else {
+          p = sailor(p);
+        }
+        float oneMinus = 1.0 - progress;
+        float left = first > 0.5 ? 0.0 : (oneMinus * oneMinus * oneMinus);
+        p += a_drift.xy * left;
+        vec2 guarded = vec2(margin(p.x, u_srcSize.x), margin(p.y, u_srcSize.y));
+        p = mix(guarded, p, smoothstep(2.50, 2.74, u_time));
+        rScale = 0.50 + 0.50 * emerge;
+      }
+    }
   }
-
-  float rScale = isStar > 0.5
-    ? (0.25 + 0.75 * emerge + 0.42 * starGlint)
-    : (0.50 + 0.50 * emerge);
 ${COMMON_VERT_FOOTER}`;
 
 const PROMETHEUS_VERT_SRC = `${COMMON_VERT_HEADER}
@@ -472,87 +626,117 @@ void main() {
   p += a_drift.xy * left;
 
   float rScale = 0.50 + 0.50 * emerge;
+  float alphaMul = 1.0;
 ${COMMON_VERT_FOOTER}`;
 
 const SISYPHUS_VERT_SRC = `${COMMON_VERT_HEADER}
-const vec2 HIP = vec2(485.0, 770.0);
-const vec2 STONE = vec2(965.0, 465.0);
-const vec2 SLOPE_PIVOT = vec2(580.0, 1085.0);
-const vec2 SLOPE_DOWN = vec2(-0.835, 0.550);
-const vec2 SLOPE_NORMAL = vec2(0.550, 0.835);
+const vec2 CENTER = vec2(895.0, 455.0);
+const vec2 PIVOT = vec2(580.0, 1085.0);
+const vec2 DOWN = vec2(-0.835, 0.550);
+const vec2 NORMAL = vec2(0.550, 0.835);
+
+vec2 project(vec2 q) {
+  return PIVOT + (q - PIVOT) * u_p0.y + DOWN * u_p0.x;
+}
+
+// Move the shadow under each palm with the palm, not with the grain.
+vec2 contact(vec2 q) {
+  float slide = -0.125 * u_p1.x;
+  return turn(q, CENTER, slide) + NORMAL * u_p0.z;
+}
+
+vec2 bodyPoint(vec2 q) {
+  float load = u_p1.x;
+  float upper = a_rigA.y;
+  float cloth = a_rigB.x;
+  float back = a_rigA.z;
+  float front = a_rigA.w;
+  float waist = 1.0 - smoothstep(770.0, 1020.0, q.y);
+  vec2 p = turn(q, vec2(485.0, 770.0), u_p1.y * upper);
+  p += vec2(-13.0, 54.0) * load * waist;
+  float head = (1.0 - smoothstep(474.0, 543.0, q.y)) * smoothstep(335.0, 425.0, q.x);
+  p = turn(p, vec2(492.0, 504.0), 0.16 * load * head);
+
+  float reach = smoothstep(540.0, 690.0, q.x) * (1.0 - smoothstep(620.0, 685.0, q.y));
+  p.y += 26.0 * load * 4.0 * reach * (1.0 - reach);
+  p = mix(p, contact(q), reach);
+  float wave = q.x / 83.0 + q.y / 154.0 + 7.4 * u_time;
+  p += cloth * vec2(u_p1.z * 16.0 * sin(wave) - 27.0 * u_p1.w,
+                    u_p1.z * (32.0 * cos(wave) + 7.0 * sin(1.85 * wave)) - 19.0 * u_p1.w);
+
+  float thigh = smoothstep(755.0, 826.0, q.y) * (1.0 - smoothstep(851.0, 1045.0, q.y));
+  float calf = smoothstep(875.0, 1050.0, q.y) * (1.0 - smoothstep(1090.0, 1270.0, q.y));
+  p += load * (vec2(37.0, 14.0) * front * thigh + vec2(45.0, 29.0) * back * calf);
+  p = project(p);
+  p += (u_p2.xy - project(vec2(135.0, 1340.0))) * back * smoothstep(918.0, 1245.0, q.y);
+  p += (u_p2.zw - project(vec2(595.0, 1075.0))) * front * smoothstep(806.0, 1030.0, q.y);
+  return p;
+}
+
+float stoneMask(vec2 q) {
+  // The plate shows only the left face. Follow its irregular rim, then
+  // feather into the untouched paper on the right and behind both arms.
+  float dy = q.y - 420.0;
+  float rim = 617.0 + dy * dy * (dy < 0.0 ? 0.0021 : 0.00135);
+  float mask = smoothstep(rim, rim + 14.0, q.x) * (1.0 - smoothstep(904.0, 958.0, q.x));
+  float farArm = length((q - vec2(677.0, 457.0)) / vec2(66.0, 87.0));
+  float palm = length((q - vec2(790.0, 539.0)) / vec2(57.0, 67.0));
+  float arm = length((q - vec2(670.0, 600.0)) / vec2(132.0, 44.0));
+  return mask * smoothstep(1.0, 1.14, min(farArm, min(arm, palm)));
+}
 
 void main() {
-  float first = a_rigB.z;
-  float arrive = a_rigB.w;
-  float tSince = u_time - arrive;
-
-  if (first < 0.5 && tSince < 0.0) {
-    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-    gl_PointSize = 0.0;
-    v_alpha = 0.0;
-    return;
+  vec2 q = a_posSize.xy;
+  vec2 p = q;
+  float emerge = 1.0;
+  float rScale = 1.0;
+  float alphaMul = 1.0;
+  bool fx = a_drift.w > 0.5;
+  if (u_time >= 2.75) {
+    if (fx) emerge = 0.0;
+  } else if (fx) {
+    if (a_rigA.w > 0.5) {
+      // Rodrigues rotation in y-down space. Positive z roll lifts the left face.
+      vec3 axis = normalize(vec3(normalize(NORMAL) * ${SI_SPIN_RATIO}, 1.0));
+      vec3 v = a_rigA.xyz;
+      vec3 n = v * u_p3.x + cross(axis, v) * u_p3.y + axis * dot(axis, v) * (1.0 - u_p3.x);
+      vec2 face = CENTER + ${SI_RADIUS}.0 * n.xy;
+      p = project(face + NORMAL * u_p0.z);
+      float light = max(0.0, dot(n, normalize(vec3(-0.35, -0.75, 0.55))));
+      alphaMul = (1.0 - 0.63 * light) * smoothstep(0.0, 0.26, n.z) * stoneMask(face);
+      rScale = u_p0.y * (0.88 + 0.32 * n.z);
+      emerge = 1.0 - smoothstep(2.13, 2.74, u_time);
+    } else {
+      float age = max(0.0, u_time - a_rigB.x);
+      float life = age / a_rigB.y;
+      float distanceDown = age * (a_rigA.x + 0.5 * a_rigA.y * age);
+      float hop = a_rigB.z;
+      float phase = life / hop;
+      float height = 4.0 * phase * max(0.0, 1.0 - phase);
+      if (life > hop && hop < 1.0) {
+        // Two shorter, lower ballistic arcs after the first impact.
+        float bounce = (life - hop) / (1.0 - hop);
+        float arc = bounce < 0.64 ? bounce / 0.64 : (bounce - 0.64) / 0.36;
+        height = (bounce < 0.64 ? 0.31 : 0.095) * 4.0 * arc * max(0.0, 1.0 - arc);
+      }
+      p = q + DOWN * distanceDown + NORMAL * (a_rigB.w * life - a_rigA.z * height);
+      emerge = smoothstep(0.0, 0.08, life) * (1.0 - smoothstep(0.63, 1.0, life));
+      if (hop == 1.0) rScale = 0.7 + 0.8 * life;
+      emerge *= 1.0 - smoothstep(2.3, 2.74, u_time);
+    }
+    vec2 edge = min(p, u_srcSize - p);
+    alphaMul *= smoothstep(16.0, 48.0, min(edge.x, edge.y));
+  } else if (a_rigB.y < 0.5) {
+    if (a_rigA.x > 0.5) {
+      float grip = 1.0 - smoothstep(85.0, 205.0, length(q - vec2(701.0, 512.0)));
+      p = project(mix(q + NORMAL * u_p0.z, contact(q), grip));
+    } else {
+      p = bodyPoint(q);
+      // Compress the windward cloth into the margin without stacking dots.
+      if (p.x < 48.0) p.x = 16.0 + 32.0 * exp((p.x - 48.0) / 32.0);
+    }
+    rScale = u_p0.y;
   }
-
-  float emerge = smoothstep(0.0, 0.20, first > 0.5 ? u_time : tSince);
-  if (emerge <= 0.002) {
-    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-    gl_PointSize = 0.0;
-    v_alpha = 0.0;
-    return;
-  }
-
-  vec2 p0 = a_posSize.xy;
-
-  float stone = a_rigA.x;
-  float upper = a_rigA.y;
-  float backLeg = a_rigA.z;
-  float frontLeg = a_rigA.w;
-  float cloth = a_rigB.x;
-  float ground = a_rigB.y;
-  float moving = 1.0 - ground;
-  float body = moving * (1.0 - stone);
-
-  // u_p0 = (climbPx, scale, rollRad, leanRad), u_p1 = (crouchPx, frontBend, backBend, clothAmp)
-  // u_p2 = (clothDrag, 0, 0, 0)
-  float climbPx = u_p0.x;
-  float scale = u_p0.y;
-  float rollRad = u_p0.z;
-  float leanRad = u_p0.w;
-  float crouchPx = u_p1.x;
-  float frontBend = u_p1.y;
-  float backBend = u_p1.z;
-  float clothAmp = u_p1.w;
-  float clothDrag = u_p2.x;
-
-  vec2 pStone = turn(p0, STONE, rollRad);
-  vec2 p = mix(p0, pStone, stone);
-  p = turn(p, HIP, leanRad * upper);
-
-  float crouchMask = body * (1.0 - smoothstep(960.0, 1240.0, p0.y));
-  p += crouchPx * crouchMask * (SLOPE_NORMAL * 0.65 + SLOPE_DOWN * 0.55);
-
-  float frontKnee = frontLeg * smoothstep(740.0, 845.0, p0.y) * (1.0 - smoothstep(940.0, 1080.0, p0.y));
-  p += vec2(16.0, 11.0) * frontBend * frontKnee;
-
-  float backKnee = backLeg * smoothstep(820.0, 1030.0, p0.y) * (1.0 - smoothstep(1150.0, 1325.0, p0.y));
-  p += vec2(11.0, 13.0) * backBend * backKnee;
-
-  float armReach = smoothstep(565.0, 675.0, p0.x) * (1.0 - smoothstep(615.0, 660.0, p0.y)) * body;
-  p = mix(p, pStone, armReach);
-
-  float phase = p0.x / 72.0 + p0.y / 145.0 + u_time * 5.2;
-  p += vec2(10.0 * clothAmp * sin(phase) - 8.0 * clothDrag, 20.0 * clothAmp * cos(phase) + 4.0 * clothDrag) * cloth;
-
-  vec2 pMove = SLOPE_PIVOT + (p - SLOPE_PIVOT) * scale + SLOPE_DOWN * climbPx;
-  p = mix(pMove, p, ground);
-
-  float flight = max(a_drift.z, 0.001);
-  float progress = clamp(tSince / flight, 0.0, 1.0);
-  float oneMinus = 1.0 - progress;
-  float left = first > 0.5 ? 0.0 : (oneMinus * oneMinus * oneMinus);
-  p += a_drift.xy * left;
-
-  float rScale = 0.50 + 0.50 * emerge;
 ${COMMON_VERT_FOOTER}`;
 
 const FRAG_SRC = `
@@ -582,7 +766,12 @@ interface UniformSlots {
 
 const FIGURE_SHADERS: Record<
   StippleFigureName,
-  { vert: string; upload: (gl: WebGLRenderingContext, u: UniformSlots, t: number) => void }
+  {
+    vert: string;
+    fxCount?: number;
+    buildFxVertices?: (count: number) => Float32Array;
+    upload: (gl: WebGLRenderingContext, u: UniformSlots, t: number) => void;
+  }
 > = {
   icarus: {
     vert: ICARUS_VERT_SRC,
@@ -613,6 +802,8 @@ const FIGURE_SHADERS: Record<
   },
   odysseus: {
     vert: ODYSSEUS_VERT_SRC,
+    fxCount: 2400,
+    buildFxVertices: sprayVertices,
     upload(gl, u, t) {
       gl.uniform4f(
         u.uP0,
@@ -623,11 +814,13 @@ const FIGURE_SHADERS: Record<
       );
       gl.uniform4f(
         u.uP1,
+        keys(t, OD_BRACE_KEYS),
         keys(t, OD_WIND_KEYS),
         keys(t, OD_GAZE_KEYS) * DEG2RAD,
         keys(t, OD_FOAM_KEYS),
-        0,
       );
+      const second = t >= 1.16;
+      gl.uniform4f(u.uP2, 2.03, 0.095, second ? 1.62 : 0.55, second ? 0.8 : 1);
     },
   },
   prometheus: {
@@ -658,22 +851,22 @@ const FIGURE_SHADERS: Record<
   },
   sisyphus: {
     vert: SISYPHUS_VERT_SRC,
+    fxCount: 2400,
+    buildFxVertices: impactVertices,
     upload(gl, u, t) {
-      gl.uniform4f(
-        u.uP0,
-        keys(t, SI_CLIMB_KEYS),
-        keys(t, SI_SCALE_KEYS),
-        keys(t, SI_ROLL_KEYS) * DEG2RAD,
-        keys(t, SI_LEAN_KEYS) * DEG2RAD,
-      );
+      const s = sisyphusPose(t);
+      const roll = -s.climb / SI_RADIUS;
+      const angle = roll * Math.hypot(1, SI_SPIN_RATIO);
+      gl.uniform4f(u.uP0, s.climb, s.scale, s.wobble, 0);
       gl.uniform4f(
         u.uP1,
-        keys(t, SI_CROUCH_KEYS),
-        keys(t, SI_FRONT_BEND_KEYS),
-        keys(t, SI_BACK_BEND_KEYS),
-        keys(t, SI_CLOTH_AMP_KEYS),
+        keys(t, SI_LOAD_KEYS),
+        keys(t, SI_LEAN_KEYS) * DEG2RAD,
+        keys(t, SI_GUST_KEYS),
+        keys(t, SI_DRAG_KEYS),
       );
-      gl.uniform4f(u.uP2, keys(t, SI_CLOTH_DRAG_KEYS), 0, 0, 0);
+      gl.uniform4f(u.uP2, s.backX, s.backY, s.frontX, s.frontY);
+      gl.uniform4f(u.uP3, Math.cos(angle), Math.sin(angle), 0, 0);
     },
   },
 };
@@ -854,7 +1047,20 @@ export function createFigureRenderer(
 
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-  gl.bufferData(gl.ARRAY_BUFFER, data.vertices, gl.STATIC_DRAW);
+  const { fxCount = 0, buildFxVertices } = spec;
+  let totalCount = data.count;
+  let vertices = data.vertices;
+  if (fxCount > 0 && buildFxVertices) {
+    totalCount += fxCount;
+    const merged = new Float32Array(totalCount * 16);
+    merged.set(data.vertices);
+    merged.set(buildFxVertices(fxCount), data.count * 16);
+    for (let i = 0; i < fxCount; i++) {
+      merged[(data.count + i) * 16 + 15] = 1.0;
+    }
+    vertices = merged;
+  }
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
 
   const stride = 16 * 4;
   const attribs: [string, number][] = [
@@ -937,7 +1143,7 @@ export function createFigureRenderer(
     gl.uniform1f(uPxScale, backingW / data.width);
 
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, data.count);
+    gl.drawArrays(gl.POINTS, 0, totalCount);
     return true;
   }
 

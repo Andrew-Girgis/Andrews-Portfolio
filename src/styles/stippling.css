@@ -1,6 +1,5 @@
 /* Stippling: rules, underlines and small icons are built from dots, like the drawings.
-   Text stays plain. Keyed to the art set, so pages that keep the ink figure (404, Resources)
-   keep their own rules. :root outranks the scoped page styles. */
+   Text stays plain. The rules follow the art set. :root outranks the scoped page styles. */
 :root[data-art=stipple] {
   --dot: radial-gradient(circle, var(--dot-ink, var(--rule)) .8px, transparent 1.25px);
   --dot-row: var(--dot) 1px 100% / 4px 3px repeat-x;

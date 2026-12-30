@@ -21,7 +21,7 @@ const drawn: Record<EditionTraits["art"], readonly Figure[] | "all"> = {
   ink: "all",
   fineliner: "all",
   atlas: ["icarus", "odysseus", "athena", "prometheus", "sisyphus", "ariadne"],
-  stipple: ["icarus", "odysseus", "prometheus", "sisyphus"],
+  stipple: ["icarus", "odysseus", "prometheus", "sisyphus", "ariadne", "hermes"],
 };
 
 export function traitsForFigure(figure: Figure): EditionTraits[] {
