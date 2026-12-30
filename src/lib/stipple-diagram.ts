@@ -1,22 +1,46 @@
-// Canvas 2D live renderer for the Stippling Sphere diagram.
-// Decodes /sketches/stipple/dots/sphere.bin once and reproduces
-// scripts/draw-figure-video.py's DIAGRAMS["sphere"] polar motion.
+// Canvas 2D live renderer for all four Stippling diagrams (sphere, moon, orbit, sun).
+// Decodes /sketches/stipple/dots/<name>.bin once per diagram and reproduces
+// scripts/draw-figure-video.py's DIAGRAMS elliptical/polar motion.
 
-const SPHERE_URL = "/sketches/stipple/dots/sphere.bin";
-const CX = 0.487;
-const CY = 0.45;
-const INNER_DEG = -150;
-const OUTER_DEG = -70;
-const START_PULL = 1.12;
 const MARGIN_NORM = 9 / 800;
 const SEED = 61;
 const TAU = Math.PI * 2;
 const DEG2RAD = Math.PI / 180;
 const INK_FILL = "#121212"; // 1 - 0.93 = 0.07 -> rgb(18, 18, 18), matching stipple-diagrams.py
 
-export const SPHERE_DURATION = 2.2;
+export const DIAGRAM_DURATION = 2.2;
+// Back-compat alias
+export const SPHERE_DURATION = DIAGRAM_DURATION;
 
-interface SphereData {
+export type StippleDiagramName = "sphere" | "orbit" | "moon" | "sun";
+
+interface DiagramSpec {
+  cx: number;
+  cy: number;
+  tiltDeg: number;
+  squash: number;
+  innerDeg: number;
+  outerDeg: number;
+  startPull: number;
+}
+
+// Exact motion parameters from scripts/draw-figure-video.py DIAGRAMS
+const DIAGRAM_SPECS: Record<StippleDiagramName, DiagramSpec> = {
+  sphere: { cx: 0.487, cy: 0.45, tiltDeg: 0, squash: 1, innerDeg: -150, outerDeg: -70, startPull: 1.12 },
+  orbit: { cx: 0.4365, cy: 0.4875, tiltDeg: -19, squash: 0.4, innerDeg: -330, outerDeg: -80, startPull: 1 },
+  moon: { cx: 0.4735, cy: 0.545, tiltDeg: 0, squash: 1, innerDeg: -20, outerDeg: -115, startPull: 1.06 },
+  sun: { cx: 0.5145, cy: 0.4865, tiltDeg: 0, squash: 1, innerDeg: 0, outerDeg: 14, startPull: 0.42 },
+};
+
+export function isStippleDiagram(name: string | undefined): name is StippleDiagramName {
+  return !!name && name in DIAGRAM_SPECS;
+}
+
+export interface DiagramData {
+  name: StippleDiagramName;
+  spec: DiagramSpec;
+  cosTilt: number;
+  sinTilt: number;
   count: number;
   size: number;
   restX: Float32Array;
@@ -30,7 +54,7 @@ interface SphereData {
   pullDelta: Float32Array;
 }
 
-let cachedPromise: Promise<SphereData> | null = null;
+const cachedPromises = new Map<StippleDiagramName, Promise<DiagramData>>();
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -71,7 +95,8 @@ function quantile(values: Float32Array, q: number): number {
   return copy[lo] + (copy[hi] - copy[lo]) * (pos - lo);
 }
 
-function decodeSphere(buffer: ArrayBuffer): SphereData {
+function decodeDiagram(name: StippleDiagramName, buffer: ArrayBuffer): DiagramData {
+  const spec = DIAGRAM_SPECS[name];
   const view = new DataView(buffer);
   const magic = String.fromCharCode(
     view.getUint8(0),
@@ -80,11 +105,11 @@ function decodeSphere(buffer: ArrayBuffer): SphereData {
     view.getUint8(3),
   );
   if (magic !== "SDOT") {
-    throw new Error(`Unexpected sphere.bin magic: ${magic}`);
+    throw new Error(`Unexpected ${name}.bin magic: ${magic}`);
   }
   const version = view.getUint16(4, true);
   if (version !== 1) {
-    throw new Error(`Unsupported sphere.bin version: ${version}`);
+    throw new Error(`Unsupported ${name}.bin version: ${version}`);
   }
   const coordMax = view.getUint16(6, true);
   const count = view.getUint32(8, true);
@@ -106,8 +131,14 @@ function decodeSphere(buffer: ArrayBuffer): SphereData {
   const radius = new Float32Array(count);
   const angle = new Float32Array(count);
 
+  const tiltRad = spec.tiltDeg * DEG2RAD;
+  const cosTilt = Math.cos(tiltRad);
+  const sinTilt = Math.sin(tiltRad);
+  // Inverse tilt (-tiltRad): cos(-a) = cos(a), sin(-a) = -sin(a)
+  const invSquash = 1 / spec.squash;
   const invCoord = 1 / coordMax;
   let yAcc = 0;
+
   for (let i = 0; i < count; i++) {
     const x = qx[i] * invCoord;
     yAcc += dy[i];
@@ -115,10 +146,13 @@ function decodeSphere(buffer: ArrayBuffer): SphereData {
     restX[i] = x;
     restY[i] = y;
     rNorm[i] = rMin + (qr[i] / 255) * rSpan;
-    const dx = x - CX;
-    const py = y - CY;
-    radius[i] = Math.hypot(dx, py);
-    angle[i] = Math.atan2(py, dx);
+
+    const dx = x - spec.cx;
+    const py = y - spec.cy;
+    const rx = dx * cosTilt + py * sinTilt;
+    const ry = (-dx * sinTilt + py * cosTilt) * invSquash;
+    radius[i] = Math.hypot(rx, ry);
+    angle[i] = Math.atan2(ry, rx);
   }
 
   const q98 = Math.max(quantile(radius, 0.98), 1e-6);
@@ -135,31 +169,53 @@ function decodeSphere(buffer: ArrayBuffer): SphereData {
     const land = clamp(arr + 0.6 + rng.random() * 0.4, 1.0, 1.9);
     arrive[i] = arr;
     invSpan[i] = 1 / Math.max(land - arr, 1e-4);
-    sweep[i] = (INNER_DEG + (OUTER_DEG - INNER_DEG) * far) * DEG2RAD * (0.75 + rng.random() * 0.5);
-    const pull = START_PULL + (1 - START_PULL) * 0.3 * rng.random() + rng.normal() * 0.02;
+    sweep[i] =
+      (spec.innerDeg + (spec.outerDeg - spec.innerDeg) * far) *
+      DEG2RAD *
+      (0.75 + rng.random() * 0.5);
+    const pull = spec.startPull + (1 - spec.startPull) * 0.3 * rng.random() + rng.normal() * 0.02;
     pullDelta[i] = pull - 1;
   }
 
-  return { count, size, restX, restY, rNorm, radius, angle, arrive, invSpan, sweep, pullDelta };
+  return {
+    name,
+    spec,
+    cosTilt,
+    sinTilt,
+    count,
+    size,
+    restX,
+    restY,
+    rNorm,
+    radius,
+    angle,
+    arrive,
+    invSpan,
+    sweep,
+    pullDelta,
+  };
 }
 
-export function loadSphereData(): Promise<SphereData> {
-  if (!cachedPromise) {
-    cachedPromise = fetch(SPHERE_URL)
+export function loadDiagramData(name: StippleDiagramName): Promise<DiagramData> {
+  let promise = cachedPromises.get(name);
+  if (!promise) {
+    const url = `/sketches/stipple/dots/${name}.bin`;
+    promise = fetch(url)
       .then(res => {
-        if (!res.ok) throw new Error(`Failed to fetch ${SPHERE_URL}: ${res.status}`);
+        if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
         return res.arrayBuffer();
       })
-      .then(decodeSphere)
+      .then(buf => decodeDiagram(name, buf))
       .catch(err => {
-        cachedPromise = null;
+        cachedPromises.delete(name);
         throw err;
       });
+    cachedPromises.set(name, promise);
   }
-  return cachedPromise;
+  return promise;
 }
 
-export interface LiveSphereRenderer {
+export interface LiveDiagramRenderer {
   canvas: HTMLCanvasElement;
   resize(): void;
   render(t: number): void;
@@ -168,7 +224,7 @@ export interface LiveSphereRenderer {
   destroy(): void;
 }
 
-export function createSphereRenderer(box: HTMLElement, data: SphereData): LiveSphereRenderer | null {
+export function createDiagramRenderer(box: HTMLElement, data: DiagramData): LiveDiagramRenderer | null {
   const canvas = document.createElement("canvas");
   canvas.className = "stipple-live-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -199,7 +255,23 @@ export function createSphereRenderer(box: HTMLElement, data: SphereData): LiveSp
     ctx.fillRect(0, 0, s, s);
     ctx.fillStyle = INK_FILL;
 
-    const { count, restX, restY, rNorm, radius, angle, arrive, invSpan, sweep, pullDelta } = data;
+    const {
+      spec,
+      cosTilt,
+      sinTilt,
+      count,
+      restX,
+      restY,
+      rNorm,
+      radius,
+      angle,
+      arrive,
+      invSpan,
+      sweep,
+      pullDelta,
+    } = data;
+    const { cx, cy, squash } = spec;
+    const tilted = spec.tiltDeg !== 0 || squash !== 1;
     const margin = MARGIN_NORM * s;
     const maxCoord = s - margin;
     const settled = t >= 1.92;
@@ -228,8 +300,15 @@ export function createSphereRenderer(box: HTMLElement, data: SphereData): LiveSp
           const left = oneMinus * oneMinus * oneMinus;
           const a = angle[i] + sweep[i] * left;
           const r = radius[i] * (1 + pullDelta[i] * left);
-          px = (CX + r * Math.cos(a)) * s;
-          py = (CY + r * Math.sin(a)) * s;
+          const ux = r * Math.cos(a);
+          const uy = r * Math.sin(a) * squash;
+          if (tilted) {
+            px = (cx + ux * cosTilt - uy * sinTilt) * s;
+            py = (cy + ux * sinTilt + uy * cosTilt) * s;
+          } else {
+            px = (cx + ux) * s;
+            py = (cy + uy) * s;
+          }
         }
         if (px <= margin || px >= maxCoord || py <= margin || py >= maxCoord) continue;
         const pr = Math.max(rNorm[i] * s, 0.45);

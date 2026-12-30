@@ -1,32 +1,48 @@
-// Home-only GSAP motion controller and 3-way A/B prototype switcher for Stippling.
-// Coordinates Canvas 2D Sphere + WebGL Icarus with the existing video player.
+// GSAP motion controller and 3-way A/B prototype switcher for all four Stippling pages
+// (Icarus + Sphere, Odysseus + Moon, Prometheus + Sun, Sisyphus + Orbit).
+// Coordinates Canvas 2D diagrams + WebGL figures with the existing video player.
 
 import gsap from "gsap";
 import {
-  createSphereRenderer,
-  loadSphereData,
-  SPHERE_DURATION,
-  type LiveSphereRenderer,
+  createDiagramRenderer,
+  DIAGRAM_DURATION,
+  isStippleDiagram,
+  loadDiagramData,
+  type LiveDiagramRenderer,
 } from "./stipple-diagram";
 import {
-  createIcarusRenderer,
-  ICARUS_DISSOLVE_DURATION,
-  ICARUS_DISSOLVE_START,
-  ICARUS_DURATION,
-  loadIcarusData,
-  type LiveIcarusRenderer,
+  createFigureRenderer,
+  FIGURE_DISSOLVE_DURATION,
+  FIGURE_DISSOLVE_START,
+  FIGURE_DURATION,
+  isStippleFigure,
+  loadFigureData,
+  type LiveFigureRenderer,
 } from "./stipple-figure";
 import type { MarginVideoHooks, VideoController } from "./diagram-video";
 
 export type ProtoMode = "video" | "live" | "dissolve";
 
+const STORAGE_KEY = "stipple-proto";
+
 function parseInitialMode(): ProtoMode {
   const raw = new URLSearchParams(location.search).get("proto");
   if (raw === "video" || raw === "live" || raw === "dissolve") return raw;
+  try {
+    const saved = sessionStorage.getItem(STORAGE_KEY);
+    if (saved === "video" || saved === "live" || saved === "dissolve") return saved;
+  } catch {
+    // Ignore storage access errors in private contexts.
+  }
   return "dissolve";
 }
 
-function updateUrlMode(mode: ProtoMode) {
+function persistMode(mode: ProtoMode) {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage access errors.
+  }
   const url = new URL(location.href);
   url.searchParams.set("proto", mode);
   history.replaceState(history.state, "", url);
@@ -39,10 +55,13 @@ export function createStippleProto(
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const wide = matchMedia("(width > 540px)");
 
+  const figureName = isStippleFigure(plateEl?.dataset.figure) ? plateEl.dataset.figure : null;
+  const diagramName = isStippleDiagram(diagramEl?.dataset.diagram) ? diagramEl.dataset.diagram : null;
+
   let mode: ProtoMode = parseInitialMode();
   let videoCtrl: VideoController | null = null;
-  let icarus: LiveIcarusRenderer | null = null;
-  let sphere: LiveSphereRenderer | null = null;
+  let figure: LiveFigureRenderer | null = null;
+  let diagram: LiveDiagramRenderer | null = null;
   let timeline: gsap.core.Timeline | null = null;
   let runId = 0;
   let webglFailed = false;
@@ -51,7 +70,7 @@ export function createStippleProto(
   let resizeFrame = 0;
 
   function isStipple(): boolean {
-    return document.documentElement.dataset.art === "stipple";
+    return document.documentElement.dataset.art === "stipple" && (!!figureName || !!diagramName);
   }
 
   function handlesPlayback(): boolean {
@@ -71,13 +90,13 @@ export function createStippleProto(
   }
 
   function destroyRenderers() {
-    if (icarus) {
-      icarus.destroy();
-      icarus = null;
+    if (figure) {
+      figure.destroy();
+      figure = null;
     }
-    if (sphere) {
-      sphere.destroy();
-      sphere = null;
+    if (diagram) {
+      diagram.destroy();
+      diagram = null;
     }
     clearPlayingAttrs();
     settled = false;
@@ -85,13 +104,13 @@ export function createStippleProto(
 
   function handleWebGLFailure() {
     webglFailed = true;
-    if (icarus) {
-      icarus.destroy();
-      icarus = null;
+    if (figure) {
+      figure.destroy();
+      figure = null;
     }
     if (plateEl) delete plateEl.dataset.playing;
     delete document.documentElement.dataset.plateUntil;
-    // Never fall back to MP4: static icarus.webp (::before) is revealed immediately.
+    // Never fall back to MP4: static WebP (::before) is revealed immediately.
   }
 
   function stop(preserveHold = false) {
@@ -109,7 +128,7 @@ export function createStippleProto(
 
     if (!handlesPlayback() || !motion.matches) {
       destroyRenderers();
-      if (!preserveHoldCheck(initial, deadline)) delete document.documentElement.dataset.plateUntil;
+      if (!(initial && deadline > performance.now())) delete document.documentElement.dataset.plateUntil;
       return;
     }
 
@@ -118,93 +137,89 @@ export function createStippleProto(
       return;
     }
 
-    let wantIcarus =
+    let wantFigure =
       !!plateEl &&
+      !!figureName &&
       !webglFailed &&
       (!initial || !deadline || performance.now() < deadline);
-    const wantSphere = !!diagramEl && wide.matches;
+    const wantDiagram = !!diagramEl && !!diagramName && wide.matches;
 
-    if (!wantSphere && sphere) {
-      sphere.destroy();
-      sphere = null;
+    if (!wantDiagram && diagram) {
+      diagram.destroy();
+      diagram = null;
       if (diagramEl) delete diagramEl.dataset.playing;
     }
 
-    if (!wantIcarus && !wantSphere) {
+    if (!wantFigure && !wantDiagram) {
       if (!initial || !deadline) delete document.documentElement.dataset.plateUntil;
       return;
     }
 
-    // Fetch dot payloads in parallel; cached after first load.
-    const [icarusData, sphereData] = await Promise.all([
-      wantIcarus ? loadIcarusData().catch(() => null) : Promise.resolve(null),
-      wantSphere ? loadSphereData().catch(() => null) : Promise.resolve(null),
+    const [figureData, diagramData] = await Promise.all([
+      wantFigure && figureName ? loadFigureData(figureName).catch(() => null) : Promise.resolve(null),
+      wantDiagram && diagramName ? loadDiagramData(diagramName).catch(() => null) : Promise.resolve(null),
     ]);
 
     if (myRun !== runId || !handlesPlayback() || !motion.matches) return;
 
-    // Respect the 350ms initial hold: if the deadline expired while fetching, keep static icarus.webp.
-    if (wantIcarus && initial && deadline) {
+    if (wantFigure && initial && deadline) {
       if (!document.documentElement.dataset.plateUntil || performance.now() >= deadline) {
-        wantIcarus = false;
+        wantFigure = false;
       }
     }
 
-    if (!icarusData) wantIcarus = false;
-    const useSphere = wantSphere && !!sphereData && wide.matches;
+    if (!figureData) wantFigure = false;
+    const useDiagram = wantDiagram && !!diagramData && wide.matches;
 
-    if (wantIcarus && plateEl && icarusData) {
-      if (!icarus) {
-        icarus = createIcarusRenderer(plateEl, icarusData, handleWebGLFailure);
-        if (!icarus) {
+    if (wantFigure && plateEl && figureData) {
+      if (!figure) {
+        figure = createFigureRenderer(plateEl, figureData, handleWebGLFailure);
+        if (!figure) {
           handleWebGLFailure();
-          wantIcarus = false;
+          wantFigure = false;
         }
       }
-    } else if (icarus) {
-      icarus.setVisible(false);
+    } else if (figure) {
+      figure.setVisible(false);
       if (plateEl) delete plateEl.dataset.playing;
     }
 
-    if (useSphere && diagramEl && sphereData) {
-      if (!sphere) {
-        sphere = createSphereRenderer(diagramEl, sphereData);
+    if (useDiagram && diagramEl && diagramData) {
+      if (!diagram) {
+        diagram = createDiagramRenderer(diagramEl, diagramData);
       }
-    } else if (sphere) {
-      sphere.setVisible(false);
+    } else if (diagram) {
+      diagram.setVisible(false);
       if (diagramEl) delete diagramEl.dataset.playing;
     }
 
-    const activeIcarus = wantIcarus ? icarus : null;
-    const activeSphere = useSphere ? sphere : null;
+    const activeFigure = wantFigure ? figure : null;
+    const activeDiagram = useDiagram ? diagram : null;
 
     if (deadline) delete document.documentElement.dataset.plateUntil;
+    if (!activeFigure && !activeDiagram) return;
 
-    if (!activeIcarus && !activeSphere) return;
-
-    // Render t = 0 before revealing so there is never a blank or unrendered frame.
-    if (activeIcarus && plateEl) {
-      activeIcarus.resize();
-      activeIcarus.setOpacity(1);
-      activeIcarus.setVisible(true);
-      if (!activeIcarus.render(0)) {
+    if (activeFigure && plateEl) {
+      activeFigure.resize();
+      activeFigure.setOpacity(1);
+      activeFigure.setVisible(true);
+      if (!activeFigure.render(0)) {
         handleWebGLFailure();
       } else {
         plateEl.dataset.playing = "";
       }
     }
-    if (activeSphere && diagramEl) {
-      activeSphere.resize();
-      activeSphere.setOpacity(1);
-      activeSphere.setVisible(true);
-      activeSphere.render(0);
+    if (activeDiagram && diagramEl) {
+      activeDiagram.resize();
+      activeDiagram.setOpacity(1);
+      activeDiagram.setVisible(true);
+      activeDiagram.render(0);
       diagramEl.dataset.playing = "";
     }
 
-    const liveIcarus = !webglFailed ? activeIcarus : null;
-    if (!liveIcarus && !activeSphere) return;
+    const liveFigure = !webglFailed ? activeFigure : null;
+    if (!liveFigure && !activeDiagram) return;
 
-    // Ensure globalTimeline isn't left paused by logo/brain.ts when tab is visible.
     if (!document.hidden && gsap.globalTimeline.paused()) {
       gsap.globalTimeline.resume();
     }
@@ -212,12 +227,12 @@ export function createStippleProto(
     const currentMode = mode;
     const dissolve = currentMode === "dissolve";
     const totalDuration = dissolve
-      ? (liveIcarus ? ICARUS_DISSOLVE_START + ICARUS_DISSOLVE_DURATION : SPHERE_DURATION + 0.25)
-      : (liveIcarus ? ICARUS_DURATION : SPHERE_DURATION);
+      ? (liveFigure ? FIGURE_DISSOLVE_START + FIGURE_DISSOLVE_DURATION : DIAGRAM_DURATION + 0.25)
+      : (liveFigure ? FIGURE_DURATION : DIAGRAM_DURATION);
 
     const clock = { t: 0 };
     lastT = 0;
-    let sphereDone = !activeSphere;
+    let diagramDone = !activeDiagram;
 
     const tl = gsap.timeline({
       paused: document.hidden,
@@ -226,22 +241,22 @@ export function createStippleProto(
         timeline = null;
         settled = true;
         if (dissolve) {
-          if (liveIcarus) {
-            liveIcarus.setOpacity(0);
-            liveIcarus.setVisible(false);
+          if (liveFigure) {
+            liveFigure.setOpacity(0);
+            liveFigure.setVisible(false);
           }
-          if (activeSphere) {
-            activeSphere.setOpacity(0);
-            activeSphere.setVisible(false);
+          if (activeDiagram) {
+            activeDiagram.setOpacity(0);
+            activeDiagram.setVisible(false);
           }
           clearPlayingAttrs();
         } else {
-          if (activeSphere && !sphereDone) {
-            activeSphere.render(SPHERE_DURATION);
-            sphereDone = true;
+          if (activeDiagram && !diagramDone) {
+            activeDiagram.render(DIAGRAM_DURATION);
+            diagramDone = true;
           }
-          if (liveIcarus && !webglFailed) {
-            liveIcarus.render(ICARUS_DURATION);
+          if (liveFigure && !webglFailed) {
+            liveFigure.render(FIGURE_DURATION);
           }
         }
       },
@@ -256,12 +271,12 @@ export function createStippleProto(
         onUpdate() {
           if (myRun !== runId) return;
           lastT = clock.t;
-          if (activeSphere && !sphereDone) {
-            activeSphere.render(Math.min(clock.t, SPHERE_DURATION));
-            if (clock.t >= SPHERE_DURATION) sphereDone = true;
+          if (activeDiagram && !diagramDone) {
+            activeDiagram.render(Math.min(clock.t, DIAGRAM_DURATION));
+            if (clock.t >= DIAGRAM_DURATION) diagramDone = true;
           }
-          if (liveIcarus && !webglFailed) {
-            liveIcarus.render(clock.t);
+          if (liveFigure && !webglFailed) {
+            liveFigure.render(clock.t);
           }
         },
       },
@@ -269,18 +284,18 @@ export function createStippleProto(
     );
 
     if (dissolve) {
-      if (liveIcarus) {
+      if (liveFigure) {
         tl.to(
-          liveIcarus.canvas,
-          { opacity: 0, duration: ICARUS_DISSOLVE_DURATION, ease: "sine.inOut" },
-          ICARUS_DISSOLVE_START,
+          liveFigure.canvas,
+          { opacity: 0, duration: FIGURE_DISSOLVE_DURATION, ease: "sine.inOut" },
+          FIGURE_DISSOLVE_START,
         );
       }
-      if (activeSphere) {
+      if (activeDiagram) {
         tl.to(
-          activeSphere.canvas,
+          activeDiagram.canvas,
           { opacity: 0, duration: 0.25, ease: "sine.inOut" },
-          SPHERE_DURATION,
+          DIAGRAM_DURATION,
         );
       }
     }
@@ -288,11 +303,6 @@ export function createStippleProto(
     timeline = tl;
   }
 
-  function preserveHoldCheck(initial: boolean, deadline: number): boolean {
-    return initial && deadline > performance.now();
-  }
-
-  // Explicit visibility management so logo/brain.ts touching gsap.globalTimeline never desyncs us.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       timeline?.pause();
@@ -301,9 +311,8 @@ export function createStippleProto(
         if (gsap.globalTimeline.paused()) gsap.globalTimeline.resume();
         timeline.resume();
       } else if (settled && mode === "live") {
-        // Re-present resting frame in case mobile Safari evicted the WebGL swapchain.
-        if (icarus && !webglFailed) icarus.render(ICARUS_DURATION);
-        if (sphere && wide.matches) sphere.render(SPHERE_DURATION);
+        if (figure && !webglFailed) figure.render(FIGURE_DURATION);
+        if (diagram && wide.matches) diagram.render(DIAGRAM_DURATION);
       }
     }
   });
@@ -314,23 +323,23 @@ export function createStippleProto(
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = 0;
       if (!handlesPlayback()) return;
-      if (icarus && !webglFailed) {
-        icarus.resize();
-        if (timeline) icarus.render(lastT);
-        else if (settled && mode === "live") icarus.render(ICARUS_DURATION);
+      if (figure && !webglFailed) {
+        figure.resize();
+        if (timeline) figure.render(lastT);
+        else if (settled && mode === "live") figure.render(FIGURE_DURATION);
       }
-      if (sphere && wide.matches) {
-        sphere.resize();
-        if (timeline) sphere.render(Math.min(lastT, SPHERE_DURATION));
-        else if (settled && mode === "live") sphere.render(SPHERE_DURATION);
+      if (diagram && wide.matches) {
+        diagram.resize();
+        if (timeline) diagram.render(Math.min(lastT, DIAGRAM_DURATION));
+        else if (settled && mode === "live") diagram.render(DIAGRAM_DURATION);
       }
     });
   });
 
   wide.addEventListener("change", () => {
-    if (!wide.matches && sphere) {
-      sphere.destroy();
-      sphere = null;
+    if (!wide.matches && diagram) {
+      diagram.destroy();
+      diagram = null;
       if (diagramEl) delete diagramEl.dataset.playing;
     }
   });
@@ -341,7 +350,7 @@ export function createStippleProto(
 
   window.addEventListener("pagehide", () => stop());
 
-  // Build the small bottom-left journal-styled A/B switcher pill (visible only on Home in Stippling).
+  // Build the bottom-left journal-styled A/B switcher pill (visible only in Stippling).
   const pill = document.createElement("div");
   pill.className = "stipple-proto-pill";
   pill.setAttribute("role", "group");
@@ -396,7 +405,7 @@ export function createStippleProto(
   function selectMode(next: ProtoMode) {
     mode = next;
     syncButtons();
-    updateUrlMode(next);
+    persistMode(next);
     if (!isStipple()) return;
     if (next === "video") {
       stop(false);

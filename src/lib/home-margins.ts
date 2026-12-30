@@ -1,4 +1,4 @@
-// Home-only entry point: wires the live Stippling prototype with the margin video player.
+// Live Stippling entry point for all four Stippling pages (Icarus, Odysseus, Prometheus, Sisyphus).
 import { initMarginVideos } from "./diagram-video";
 import { createStippleProto } from "./stipple-proto";
 
