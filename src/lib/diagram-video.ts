@@ -12,16 +12,11 @@ interface Target {
   label: string;
 }
 
-export interface VideoController {
-  playVideo: () => void;
-  stopVideo: (preserveHold?: boolean) => void;
-}
-
 export interface MarginVideoHooks {
   handlesPlayback(): boolean;
+  replayLabels(): string[];
   play(initial: boolean): void | Promise<void>;
   stop(preserveHold?: boolean): void;
-  bindVideoController(controller: VideoController): void;
 }
 
 function parseVideos(box: HTMLElement | null): VideoMap {
@@ -43,9 +38,9 @@ function diagramName(box: HTMLElement, art: string): string {
   return raw === "saturn" ? "Saturn" : raw;
 }
 
-function formatLabel(targets: Target[]): string {
-  if (targets.length === 2) return `Replay ${targets[0].label} and ${targets[1].label} animations`;
-  if (targets.length === 1) return `Replay ${targets[0].label} animation`;
+function formatLabel(labels: string[]): string {
+  if (labels.length === 2) return `Replay ${labels[0]} and ${labels[1]} animations`;
+  if (labels.length === 1) return `Replay ${labels[0]} animation`;
   return "";
 }
 
@@ -69,7 +64,7 @@ export function initMarginVideos(hooks?: MarginVideoHooks) {
     ? { box: diagramEl, kind: "diagram", videos: diagramVideos }
     : null;
 
-  if (plateSlot || diagramSlot) {
+  if (plateSlot || diagramSlot || hooks) {
     setup(plateSlot, diagramSlot, replay, hooks);
   }
 }
@@ -92,12 +87,15 @@ function setup(
   function update(): Target[] {
     const art = document.documentElement.dataset.art || "";
     const targets: Target[] = [];
-    if (motion.matches) {
+    const live = !!hooks?.handlesPlayback();
+    if (motion.matches && !live) {
       const plateUrl = plate?.videos[art];
       if (plate && plateUrl) {
         targets.push({ slot: plate, url: plateUrl, label: capitalize(plate.box.dataset.figure || "") });
       }
-      const diagramUrl = diagram?.videos[art] || diagram?.videos.sky;
+      const diagramUrl = art === "stipple"
+        ? diagram?.videos[art]
+        : (diagram?.videos[art] || diagram?.videos.sky);
       if (diagram && wide.matches && diagramUrl) {
         targets.push({ slot: diagram, url: diagramUrl, label: diagramName(diagram.box, art) });
       }
@@ -107,8 +105,11 @@ function setup(
       if (!boxes.has(box)) cancel();
     }
     if (button) {
-      button.hidden = !targets.length;
-      const label = formatLabel(targets);
+      const labels = motion.matches && live
+        ? hooks.replayLabels()
+        : targets.map(t => t.label);
+      button.hidden = !labels.length;
+      const label = formatLabel(labels);
       if (label) {
         button.title = label;
         button.setAttribute("aria-label", label);
@@ -221,11 +222,6 @@ function setup(
       }).catch(finish);
     });
   }
-
-  hooks?.bindVideoController({
-    playVideo: () => { void playVideos(false); },
-    stopVideo: (preserveHold = false) => stopVideos(preserveHold),
-  });
 
   button?.addEventListener("click", () => { void play(false); });
   document.addEventListener("journal:edition", () => { void play(false); });

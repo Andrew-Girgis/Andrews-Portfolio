@@ -218,7 +218,7 @@ The `.bin` files are in `public/sketches/stipple/dots/`. `scripts/export-stipple
 | 2.80s | A **250ms** crossfade to the still WebP begins (`FIGURE_DISSOLVE_START`) |
 | 3.05s | The canvas is hidden and the timeline ends |
 
-`FIGURE_DURATION` is 3.2s. It is the full length of the "Live" comparison mode, which doesn't crossfade. The diagram crossfades from 2.2s to 2.45s.
+The diagram crossfades from 2.2s to 2.45s.
 
 **Rules:**
 
@@ -226,8 +226,6 @@ The `.bin` files are in `public/sketches/stipple/dots/`. `scripts/export-stipple
 - **Burn nothing at rest.** When the timeline ends, no frame loop may keep running. Pause when the tab is hidden.
 - **Fail to the still.** If WebGL is missing or its context is lost, show the WebP. Don't fall back to video.
 - **Skip hidden work.** At 540px and below, don't load or draw the diagram.
-
-The Video / Live / Live + dissolve pill, `?proto=` and `/stipple-playground/` are comparison tools. They are not part of the design, so don't copy their look or build on them.
 
 ### Logo
 

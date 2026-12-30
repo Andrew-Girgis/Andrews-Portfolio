@@ -33,7 +33,7 @@ if (!ariadne) {
     if (url) diagramVideos[art] = url;
   }
 }
-const plateArts = Object.keys(plateVideos);
+const plateArts = [...new Set([...Object.keys(plateVideos), ...(liveStipple && artSets.includes("stipple") ? ["stipple"] : [])])];
 
 const drawings = artSets.map(art => {
   const folder = `/sketches/${art}`;
