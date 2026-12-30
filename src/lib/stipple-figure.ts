@@ -1,12 +1,13 @@
 // Raw WebGL point-sprite live renderer for the Stippling Icarus plate.
-// Decodes /sketches/stipple/dots/icarus.bin once into a static GPU VBO and
-// reproduces scripts/draw-figure-video.py's Icarus.at(t) choreography in 1 draw call.
+// Decodes /sketches/stipple/dots/icarus.bin once into a static GPU VBO and renders
+// a 2-joint articulated 2.5D bird-wing rig (Shoulder -> Wrist/Carpal -> Primaries +
+// trailing feather cupping) across 2 beat-coupled flight surges in 1 draw call.
 
 const ICARUS_URL = "/sketches/stipple/dots/icarus.bin";
 const DEG2RAD = Math.PI / 180;
 
-export const ICARUS_DURATION = 3.0;
-export const ICARUS_DISSOLVE_START = 2.6;
+export const ICARUS_DURATION = 3.2;
+export const ICARUS_DISSOLVE_START = 2.8;
 export const ICARUS_DISSOLVE_DURATION = 0.25;
 
 interface IcarusData {
@@ -34,12 +35,26 @@ function keys(t: number, points: readonly (readonly [number, number])[]): number
   return v0 + (v1 - v0) * smooth(t0, t1, t);
 }
 
-const BEAT_KEYS = [[0, 24], [0.75, -15], [1.6, 6], [2.5, 0]] as const;
-const ARM_KEYS = [[0, 38], [1.9, 0]] as const;
-const LEGS_KEYS = [[0, -15], [1.9, 0]] as const;
-const RIPPLE_KEYS = [[0, 1], [2.6, 0]] as const;
-const FALL_KEYS = [[0.2, 1], [2.6, 0]] as const;
-const CLIMB_KEYS = [[0, 0.68], [0.9, 0.86], [2.1, 1]] as const;
+// 4-phase articulated 2-joint bird-wing biomechanics across 2 full beats:
+//   M-fold upstroke (high shoulder + negative wrist droop + inward tuck)
+//   -> tall V whip-open -> wide cupped downstroke (2.5D foreshortening + tip aero-flex)
+//   -> wrist-led recovery. All curves settle to exact rest (0 / 1) by t = 2.75s,
+//   ahead of ICARUS_DISSOLVE_START = 2.80s so the 250ms crossfade has zero ghosting.
+const SH_KEYS = [[0, 18], [0.3, 26], [0.54, 17], [1.0, -24], [1.46, 26], [1.72, 13], [2.22, -18], [2.72, 0]] as const;
+const WR_KEYS = [[0, -32], [0.3, -38], [0.54, 8], [0.98, -5], [1.42, -38], [1.72, 7], [2.18, -4], [2.42, -5], [2.75, 0]] as const;
+const TUCK_KEYS = [[0, 0.87], [0.3, 0.86], [0.56, 1], [1.02, 1], [1.44, 0.86], [1.74, 1], [2.75, 1]] as const;
+const FORE_KEYS = [[0, 0], [0.54, 0], [0.86, 0.16], [1.16, 0.08], [1.46, 0], [1.72, 0], [2.08, 0.17], [2.42, 0.11], [2.75, 0]] as const;
+const CUP_KEYS = [[0, 16], [0.3, 22], [0.54, 0], [0.76, -34], [1.04, -12], [1.42, 24], [1.72, 0], [1.98, -30], [2.3, -8], [2.75, 0]] as const;
+const TIP_KEYS = [[0, -8], [0.32, -10], [0.54, 4], [0.8, 14], [1.06, 2], [1.44, -12], [1.72, 4], [2.02, 12], [2.38, -2], [2.75, 0]] as const;
+
+const ARM_KEYS = [[0, 24], [0.54, 20], [1.05, 11], [1.5, 14], [2.25, 2], [2.72, 0]] as const;
+const LEGS_KEYS = [[0, -14], [0.54, -13], [1.05, -10], [1.5, -12], [2.25, -3], [2.72, 0]] as const;
+const RIPPLE_KEYS = [[0, 0.9], [0.82, 1.1], [1.45, 0.6], [2.02, 0.8], [2.74, 0]] as const;
+const FALL_KEYS = [[0, 1], [0.4, 0.92], [1.1, 0.56], [1.85, 0.28], [2.74, 0]] as const;
+const PITCH_KEYS = [[0, -2.5], [0.54, -1.5], [1.0, 2.5], [1.46, -2.0], [2.18, 1.8], [2.74, 0]] as const;
+const CLIMB_KEYS = [[0, 0.76], [0.48, 0.77], [1.06, 0.86], [1.58, 0.88], [2.22, 0.95], [2.74, 1]] as const;
+const TY_KEYS = [[0, 115], [0.48, 110], [1.06, 56], [1.58, 48], [2.22, 12], [2.74, 0]] as const;
+const TX_KEYS = [[0, -8], [0.48, -4], [1.06, 8], [1.58, 8], [2.22, 10], [2.74, 0]] as const;
 
 const VERT_SRC = `
 precision highp float;
@@ -50,12 +65,15 @@ attribute vec4 a_rigB;    // cloth, feather, first, arrive
 attribute vec4 a_drift;   // dx, dy, flight, unused
 
 uniform float u_time;
-uniform float u_beatRad;
+uniform vec4 u_wingA;     // shRad, wrRad, tuck, fore
+uniform vec2 u_wingB;     // cupPx, tipRad
 uniform float u_armRad;
 uniform float u_legsRad;
 uniform float u_ripple;
 uniform float u_fall;
+uniform float u_pitchRad;
 uniform float u_climb;
+uniform vec2 u_translate;
 uniform float u_pxScale;
 uniform float u_maxPointSize;
 uniform vec2 u_srcSize;
@@ -64,6 +82,21 @@ varying float v_rDraw;
 varying float v_aa;
 varying float v_pointSize;
 varying float v_alpha;
+
+const vec2 SHOULDER = vec2(530.0, 535.0);
+const vec2 WRIST = vec2(305.0, 315.0);
+const vec2 FAR_SH = vec2(685.0, 435.0);
+const vec2 FAR_WR = vec2(715.0, 315.0);
+const vec2 REACH = vec2(762.0, 500.0);
+const vec2 HIP = vec2(650.0, 850.0);
+const vec2 TORSO_PIVOT = vec2(540.0, 740.0);
+const vec2 BODY_PIVOT = vec2(520.0, 1020.0);
+
+// Near wing orthogonal axes: EU along leading bone S->T, EV down-left into trailing feathers.
+const vec2 WING_EU = vec2(-0.699854, -0.714286);
+const vec2 WING_EV = vec2(-0.714286,  0.699854);
+// Far wing span axis along FAR_SH -> tip (775, 215).
+const vec2 FAR_EU  = vec2( 0.378550, -0.925581);
 
 vec2 turn(vec2 p, vec2 pivot, float rad) {
   float c = cos(rad);
@@ -79,8 +112,18 @@ float bendEdge(float v) {
 void main() {
   float first = a_rigB.z;
   float arrive = a_rigB.w;
+  float tSince = u_time - arrive;
 
-  if (first < 0.5 && u_time < arrive) {
+  if (first < 0.5 && tSince < 0.0) {
+    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+    gl_PointSize = 0.0;
+    v_alpha = 0.0;
+    return;
+  }
+
+  // Smooth, crisp 200ms emergence ramp (radius 0.5->1, alpha 0->1); 100% full ink by t ~ 1.05s.
+  float emerge = smoothstep(0.0, 0.20, first > 0.5 ? u_time : tSince);
+  if (emerge <= 0.002) {
     gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
     gl_PointSize = 0.0;
     v_alpha = 0.0;
@@ -98,33 +141,79 @@ void main() {
   float feather = a_rigB.y;
   float notFeather = 1.0 - feather;
 
-  // Match Icarus.at(t) in scripts/draw-figure-video.py
-  p = turn(p, vec2(530.0, 535.0), u_beatRad * wing);
-  p = turn(p, vec2(690.0, 440.0), -0.6 * u_beatRad * far);
-  p = turn(p, vec2(762.0, 500.0), u_armRad * arm);
-  p = turn(p, vec2(650.0, 850.0), u_legsRad * legs * notFeather);
+  float shRad = u_wingA.x;
+  float wrRad = u_wingA.y;
+  float tuck = u_wingA.z;
+  float fore = u_wingA.w;
+  float cupPx = u_wingB.x;
+  float tipRad = u_wingB.y;
+
+  // --- 1. Near wing: 2-joint Shoulder -> Wrist/Carpal -> Primaries + trailing cupping ---
+  vec2 dw = p0 - SHOULDER;
+  float uWing = clamp(dot(dw, WING_EU) / 680.0, 0.0, 1.0);
+  float vWing = clamp(dot(dw, WING_EV) / 260.0, 0.0, 1.0);
+  float outerMask = smoothstep(0.30, 0.60, uWing);
+  float tipMask = smoothstep(0.64, 1.0, uWing);
+
+  // Inner tuck on upstroke + 2.5D forward-sweep foreshortening on downstroke, then shoulder rotation.
+  float spanScale = (1.0 - (1.0 - tuck) * wing * (0.30 + 0.70 * uWing))
+                  * (1.0 - fore * wing * (0.20 + 0.80 * uWing));
+  p = SHOULDER + (p - SHOULDER) * spanScale;
+  p = turn(p, SHOULDER, shRad * wing);
+
+  // Animated carpal/wrist joint W_anim (moved by the exact same inner shoulder transform at u = 0.46).
+  float wrScale = (1.0 - (1.0 - tuck) * (0.30 + 0.70 * 0.46))
+                * (1.0 - fore * (0.20 + 0.80 * 0.46));
+  vec2 wAnim = turn(SHOULDER + (WRIST - SHOULDER) * wrScale, SHOULDER, shRad);
+
+  // Outer primaries hinge around W_anim (M-fold droop -> tall V whip-open) + primary tip aero-flex.
+  p = turn(p, wAnim, wrRad * wing * outerMask);
+  p = turn(p, wAnim, tipRad * wing * tipMask);
+
+  // Trailing feather cupping along the rotated chord normal (cups air on downstroke, trails on upstroke).
+  float netAng = shRad + wrRad * outerMask;
+  float ca = cos(netAng);
+  float sa = sin(netAng);
+  vec2 evRot = vec2(WING_EV.x * ca - WING_EV.y * sa, WING_EV.x * sa + WING_EV.y * ca);
+  float cupAmt = cupPx * wing * (vWing * vWing * 0.65 + vWing * 0.35) * (0.35 + 0.65 * uWing);
+  p += evRot * cupAmt;
+
+  // --- 2. Far wing: mirrored 2-joint wrist fold + whip-open + downstroke ---
+  float uFar = clamp(dot(p0 - FAR_SH, FAR_EU) / 245.0, 0.0, 1.0);
+  float farOuter = smoothstep(0.32, 0.62, uFar);
+  float farScale = (1.0 - (1.0 - tuck) * far * uFar) * (1.0 - 0.70 * fore * far * uFar);
+  p = FAR_SH + (p - FAR_SH) * farScale;
+  p = turn(p, FAR_SH, -0.85 * shRad * far);
+
+  float fwScale = (1.0 - (1.0 - tuck) * 0.50) * (1.0 - 0.70 * fore * 0.50);
+  vec2 fwAnim = turn(FAR_SH + (FAR_WR - FAR_SH) * fwScale, FAR_SH, -0.85 * shRad);
+  p = turn(p, fwAnim, -0.90 * wrRad * far * farOuter);
+
+  // --- 3. Coupled arm reach, trailing legs, cloth billow, loose feathers, & 2-surge climb ---
+  p = turn(p, REACH, u_armRad * arm);
+  p = turn(p, HIP, u_legsRad * legs * notFeather);
 
   float ripple = u_ripple * cloth * notFeather;
   float phase = p0.x / 75.0 + p0.y / 160.0 + u_time * 5.0;
-  p += vec2(9.0 * ripple * sin(phase), 26.0 * ripple * cos(phase));
+  p += vec2(10.0 * ripple * sin(phase), 26.0 * ripple * cos(phase));
 
   float fall = u_fall * feather;
-  p += vec2(-60.0 * fall * sin(u_time * 3.0), -230.0 * fall);
+  p += vec2(-55.0 * fall * sin(u_time * 3.2), -200.0 * fall);
 
-  vec2 foot = vec2(150.0, 1420.0);
-  p = foot + (p - foot) * u_climb;
+  p = turn(p, TORSO_PIVOT, u_pitchRad * notFeather);
+  p = BODY_PIVOT + (p - BODY_PIVOT) * u_climb + u_translate;
 
   p.x = bendEdge(p.x);
   p.y = bendEdge(p.y);
 
-  // Per-dot drift settle over flight duration
+  // Per-dot airflow wake drift settle (all dots finish by t ~ 1.40s).
   float flight = max(a_drift.z, 0.001);
-  float progress = clamp((u_time - arrive) / flight, 0.0, 1.0);
+  float progress = clamp(tSince / flight, 0.0, 1.0);
   float oneMinus = 1.0 - progress;
   float left = first > 0.5 ? 0.0 : (oneMinus * oneMinus * oneMinus);
   p += a_drift.xy * left;
 
-  // Keep clean white borders and corners while moving
+  // Keep clean white borders and corners while dots are still drifting in.
   if (u_time < 2.65) {
     bool inside = p.x > 14.0 && p.x < (u_srcSize.x - 14.0) &&
                   p.y > 14.0 && p.y < (u_srcSize.y - 14.0);
@@ -142,8 +231,8 @@ void main() {
   gl_Position = vec4(ndc, 0.0, 1.0);
 
   // Area-preserving subpixel coverage: tiny dots stay soft instead of shimmering.
-  float rPx = a_posSize.z * u_pxScale;
-  float alpha = a_posSize.w;
+  float rPx = a_posSize.z * (0.50 + 0.50 * emerge) * u_pxScale;
+  float alpha = a_posSize.w * emerge;
   float minR = 0.65;
   float rDraw = rPx;
   if (rPx < minR) {
@@ -375,12 +464,15 @@ export function createIcarusRenderer(
   }
 
   const uTime = gl.getUniformLocation(program, "u_time");
-  const uBeatRad = gl.getUniformLocation(program, "u_beatRad");
+  const uWingA = gl.getUniformLocation(program, "u_wingA");
+  const uWingB = gl.getUniformLocation(program, "u_wingB");
   const uArmRad = gl.getUniformLocation(program, "u_armRad");
   const uLegsRad = gl.getUniformLocation(program, "u_legsRad");
   const uRipple = gl.getUniformLocation(program, "u_ripple");
   const uFall = gl.getUniformLocation(program, "u_fall");
+  const uPitchRad = gl.getUniformLocation(program, "u_pitchRad");
   const uClimb = gl.getUniformLocation(program, "u_climb");
+  const uTranslate = gl.getUniformLocation(program, "u_translate");
   const uPxScale = gl.getUniformLocation(program, "u_pxScale");
   const uMaxPointSize = gl.getUniformLocation(program, "u_maxPointSize");
   const uSrcSize = gl.getUniformLocation(program, "u_srcSize");
@@ -436,12 +528,21 @@ export function createIcarusRenderer(
     const clamped = Math.max(0, Math.min(t, ICARUS_DURATION));
     gl.useProgram(program);
     gl.uniform1f(uTime, clamped);
-    gl.uniform1f(uBeatRad, keys(clamped, BEAT_KEYS) * DEG2RAD);
+    gl.uniform4f(
+      uWingA,
+      keys(clamped, SH_KEYS) * DEG2RAD,
+      keys(clamped, WR_KEYS) * DEG2RAD,
+      keys(clamped, TUCK_KEYS),
+      keys(clamped, FORE_KEYS),
+    );
+    gl.uniform2f(uWingB, keys(clamped, CUP_KEYS), keys(clamped, TIP_KEYS) * DEG2RAD);
     gl.uniform1f(uArmRad, keys(clamped, ARM_KEYS) * DEG2RAD);
     gl.uniform1f(uLegsRad, keys(clamped, LEGS_KEYS) * DEG2RAD);
     gl.uniform1f(uRipple, keys(clamped, RIPPLE_KEYS));
     gl.uniform1f(uFall, keys(clamped, FALL_KEYS));
+    gl.uniform1f(uPitchRad, keys(clamped, PITCH_KEYS) * DEG2RAD);
     gl.uniform1f(uClimb, keys(clamped, CLIMB_KEYS));
+    gl.uniform2f(uTranslate, keys(clamped, TX_KEYS), keys(clamped, TY_KEYS));
     gl.uniform1f(uPxScale, backingW / data.width);
 
     gl.clear(gl.COLOR_BUFFER_BIT);

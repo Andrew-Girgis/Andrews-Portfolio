@@ -17,7 +17,6 @@ Run with:
 """
 
 import gzip
-import importlib.util
 import shutil
 import struct
 import subprocess
@@ -36,11 +35,9 @@ SEED = 61
 W, H = 1024, 1536
 
 
-def load_draw_module():
-    spec = importlib.util.spec_from_file_location("draw_figure_video", ROOT / "scripts/draw-figure-video.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def smooth(a: float, b: float, x: np.ndarray) -> np.ndarray:
+    u = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return u * u * (3.0 - 2.0 * u)
 
 
 def brotli_size(data: bytes) -> int | None:
@@ -102,7 +99,6 @@ def export_sphere() -> bytes:
     qy = np.rint(np.clip(y, 0.0, 1.0) * coord_max).astype(np.int32)
     qr = quant_u8((r - r_min) / r_span, steps=51)  # 52 levels (~0.013 px step)
 
-    # Sort by (qy, qx) so y deltas are mostly 0 or 1 for tight gzip/brotli compression.
     order = np.lexsort((qx, qy))
     qx = qx[order].astype("<u2")
     qy_sorted = qy[order]
@@ -117,6 +113,58 @@ def export_sphere() -> bytes:
     target.write_bytes(payload)
     report_sizes("sphere", n, target, payload)
     return payload
+
+
+def icarus_masks(x: np.ndarray, y: np.ndarray) -> dict[str, np.ndarray]:
+    """Compute anatomical region weights for Icarus on the 1024x1536 source plate.
+
+    Refines scripts/draw-figure-video.py's masks to fix three boundary artifacts:
+      - excludes curly hair behind the head from the near wing mask
+      - separates the far wing tip from the raised arm along their diagonal gap
+      - excludes the lower hip/tunic edge from the four loose falling feathers
+    """
+    sx, sy = 530.0, 535.0
+    dx, dy = x - sx, y - sy
+    bearing = np.degrees(np.arctan2(-dy, -dx))  # 0 points left, positive is up
+    dist_sh = np.hypot(dx, dy)
+
+    # Near wing: smooth radial ramp at shoulder prevents creasing; exclude head/hair circle.
+    not_head = smooth(94.0, 118.0, np.hypot(x - 562.0, y - 418.0))
+    wing = (
+        smooth(-26.0, 14.0, bearing)
+        * (1.0 - smooth(96.0, 118.0, bearing))
+        * smooth(42.0, 185.0, dist_sh)
+        * (x < 530.0)
+        * not_head
+    )
+
+    # Diagonal boundary separating the far wing (left/upper) from the raised reaching arm (right/lower).
+    x_sep = 732.0 + (435.0 - y) * 0.47
+    far_side = 1.0 - smooth(x_sep - 18.0, x_sep + 18.0, x)
+    arm_side = smooth(x_sep - 18.0, x_sep + 18.0, x)
+
+    far = (
+        smooth(585.0, 635.0, x)
+        * far_side
+        * (1.0 - smooth(415.0, 475.0, y))
+        * (~((x > 480.0) & (x < 685.0) & (y > 365.0))).astype(np.float64)
+    )
+    arm = arm_side * (1.0 - smooth(485.0, 560.0, y))
+
+    legs = smooth(860.0, 1250.0, y) * (x < 660.0 - (y - 1000.0) * 0.35)
+    cloth = (1.0 - smooth(150.0, 470.0, x)) * smooth(740.0, 860.0, y) * (1.0 - smooth(1180.0, 1260.0, y))
+
+    # Four isolated loose feathers below the figure (excluding the hip/tunic edge at x<=642, y<1110).
+    feather = (x > 300.0 + (y < 1260.0) * 195.0 + (y < 1110.0) * 147.0) & (y > 1000.0 + (x < 700.0) * 8.0)
+
+    return {
+        "wing": np.clip(wing, 0.0, 1.0),
+        "far": np.clip(far, 0.0, 1.0),
+        "arm": np.clip(arm, 0.0, 1.0),
+        "legs": np.clip(legs, 0.0, 1.0),
+        "cloth": np.clip(cloth, 0.0, 1.0),
+        "feather": feather,
+    }
 
 
 def render_dots_check(cx: np.ndarray, cy: np.ndarray, r: np.ndarray, alpha: np.ndarray, gray: np.ndarray) -> None:
@@ -156,7 +204,7 @@ def export_icarus() -> bytes:
     """Extract Icarus watershed cells and export compact IDOT v1 binary.
 
     Header (36 bytes, <4sHHIHHfffff):
-      magic="IDOT", version=1, flags=0, count=N, width=1024, height=1536,
+      magic="IDOT", version=1, flags=1, count=N, width=1024, height=1536,
       rMax, arriveMax, flightMin, flightMax, driftScale
     Payload (SoA, sorted by quantized cy then cx; coord grid is 4x source pixels):
       - qx: N x uint16 in [0, W*4] (cx = qx / 4)
@@ -164,7 +212,6 @@ def export_icarus() -> bytes:
       - qdx, qdy: N x int16 (dx = qdx / driftScale)
       - qr, qalpha, qwing, qfar, qarm, qlegs, qcloth, qflags, qarrive, qflight: N x uint8
     """
-    draw_mod = load_draw_module()
     plate = cv2.imread(str(ICARUS_WEBP), cv2.IMREAD_UNCHANGED)
     if plate is None:
         raise FileNotFoundError(f"Missing Icarus plate: {ICARUS_WEBP}")
@@ -174,7 +221,7 @@ def export_icarus() -> bytes:
         gray = plate
     assert gray.shape == (H, W), f"Expected {(H, W)}, got {gray.shape}"
 
-    # Exact watershed segmentation from scripts/draw-figure-video.py
+    # Watershed segmentation matching scripts/draw-figure-video.py
     ink = 255.0 - gray.astype(np.float64)
     mask = ink > 40
     depth = cv2.GaussianBlur(ink.astype(np.float32), (0, 0), 0.9)
@@ -191,7 +238,6 @@ def export_icarus() -> bytes:
     who = cell[ys, xs] - 1
     w = ink[ys, xs] / 255.0
 
-    # Per-dot ink mass and ink-weighted centre in continuous pixel coordinates (pixel center = idx + 0.5)
     mass = np.bincount(who, weights=w, minlength=n)
     safe_mass = np.maximum(mass, 1e-9)
     cx = np.bincount(who, weights=w * (xs + 0.5), minlength=n) / safe_mass
@@ -204,7 +250,6 @@ def export_icarus() -> bytes:
     var = np.bincount(who, weights=w * dist2, minlength=n) / safe_mass
     r_moment = np.sqrt(2.0 * (var + 1.0 / 12.0))
 
-    # Fit radius and opacity to preserve total ink mass cleanly (small 1.02x boost offsets overlap loss).
     alpha = np.clip(peak_ink, 0.15, 1.0)
     r = np.sqrt((mass * 1.02) / (np.pi * alpha))
     r_cap = np.maximum(r_moment * 1.18, 1.1)
@@ -217,19 +262,49 @@ def export_icarus() -> bytes:
         r = np.where(tiny, 0.55, r)
         alpha = np.where(tiny, np.clip(mass / (np.pi * r * r), 0.05, 1.0), alpha)
 
-    # Precompute Icarus rig weights and seeded motion attributes matching draw-figure-video.py exactly
-    pose = draw_mod.Icarus(cx - 0.5, cy - 0.5)
-    rng = np.random.default_rng(SEED)
-    first = rng.random(n) < 0.34
-    arrive = np.where(first, 0.0, 0.1 + 1.75 * np.clip(pose.order() + rng.normal(0, 0.13, n), 0.0, 1.0))
-    flight = rng.uniform(0.45, 0.8, n)
-    dx, dy = pose.drift(rng)
+    # Refined anatomical masks
+    px_orig, py_orig = cx - 0.5, cy - 0.5
+    masks = icarus_masks(px_orig, py_orig)
+    wing = masks["wing"]
+    far = masks["far"]
+    arm = masks["arm"]
+    legs = masks["legs"]
+    cloth = masks["cloth"]
+    feather = masks["feather"]
 
-    # Quarter-pixel coordinates (0.25 px precision on 1024x1536 plate)
+    # Faster, wing-legible emergence: core + wing structure materialize quickly so both wingbeats read cleanly.
+    rng = np.random.default_rng(SEED)
+    # Distance from chest/shoulder core (560, 560), slightly prioritizing upper body & wings over lower legs/cloth.
+    core_dist = np.hypot((px_orig - 560.0) * 0.9, (py_orig - 540.0) * 0.65) / 680.0
+    lower_bias = 0.18 * smooth(800.0, 1250.0, py_orig)
+    wing_boost = -0.14 * wing - 0.12 * far
+    order_val = np.clip(core_dist + lower_bias + wing_boost, 0.0, 1.0)
+
+    # ~40% structural core & wingbone dots lead the silhouette from t = 0.
+    first_prob = np.where((wing > 0.25) | (core_dist < 0.35), 0.44, 0.32)
+    first = rng.random(n) < first_prob
+    arrive = np.where(
+        first,
+        0.0,
+        np.clip(0.04 + 0.78 * np.clip(order_val + rng.normal(0.0, 0.11, n), 0.0, 1.0), 0.02, 0.88),
+    )
+    flight = rng.uniform(0.34, 0.58, n)
+
+    # Wake-aligned airflow drift: trails behind his diagonal climb (-x, +y in source coords -> lower-right on screen).
+    angle = rng.normal(2.32, 0.36, n)
+    reach = rng.gamma(2.5, 34.0, n)
+    dx = np.cos(angle) * reach
+    dy = np.sin(angle) * reach
+
+    w_sel = wing > 0.05
+    print(
+        f"icarus emergence: wing arrive<=0.70s={(arrive[w_sel] <= 0.70).mean() * 100:.1f}%, "
+        f"max arrive={arrive.max():.2f}s, max arrive+flight={(arrive + flight).max():.2f}s"
+    )
+
     q_cx = np.rint(np.clip(cx, 0.0, W) * 4.0).astype(np.int32)
     q_cy = np.rint(np.clip(cy, 0.0, H) * 4.0).astype(np.int32)
 
-    # Sort by (q_cy, q_cx) for tight delta-encoding of y without affecting any dot's attributes
     order = np.lexsort((q_cx, q_cy))
     q_cx = q_cx[order].astype("<u2")
     q_cy_sorted = q_cy[order]
@@ -237,12 +312,12 @@ def export_icarus() -> bytes:
 
     r = r[order]
     alpha = alpha[order]
-    wing = pose.wing[order]
-    far = pose.far[order]
-    arm = pose.arm[order]
-    legs = pose.legs[order]
-    cloth = pose.cloth[order]
-    feather = pose.feather[order]
+    wing = wing[order]
+    far = far[order]
+    arm = arm[order]
+    legs = legs[order]
+    cloth = cloth[order]
+    feather = feather[order]
     first = first[order]
     arrive = arrive[order]
     flight = flight[order]
@@ -253,7 +328,7 @@ def export_icarus() -> bytes:
     arrive_max = float(max(arrive.max(), 1e-6))
     flight_min = float(flight.min())
     flight_max = float(max(flight.max(), flight_min + 1e-6))
-    drift_scale = 1.0  # 1 px precision for scatter drift
+    drift_scale = 1.0
 
     q_dx = np.rint(np.clip(dx * drift_scale, -32768.0, 32767.0)).astype("<i2")
     q_dy = np.rint(np.clip(dy * drift_scale, -32768.0, 32767.0)).astype("<i2")
@@ -269,14 +344,12 @@ def export_icarus() -> bytes:
     q_arrive = quant_u8(arrive / arrive_max, steps=85)
     q_flight = quant_u8((flight - flight_min) / (flight_max - flight_min), steps=51)
 
-    # Verify quantized dots against source plate
     dec_cx = q_cx.astype(np.float64) / 4.0
     dec_cy = np.cumsum(q_cy_delta, dtype=np.int64).astype(np.float64) / 4.0
     dec_r = q_r.astype(np.float64) / 255.0 * r_max
     dec_a = q_alpha.astype(np.float64) / 255.0
     render_dots_check(dec_cx, dec_cy, dec_r, dec_a, gray)
 
-    # Header: 36 bytes (<4sHHIHHfffff), flags=1 indicates delta-encoded quarter-pixel cy
     header = struct.pack(
         "<4sHHIHHfffff",
         b"IDOT",
